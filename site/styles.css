@@ -318,7 +318,7 @@ p{margin:0}
 .disclaimer{font-size:0.75rem;line-height:1.7;color:var(--ink-400);max-width:62rem}
 
 /* ---------- Team grid (about) ---------- */
-.team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-7) var(--space-6)}
+.team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
 .member{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 .member-photo{
   border-radius:var(--leaf-sm);overflow:hidden;background:var(--ink-100);
@@ -330,7 +330,6 @@ p{margin:0}
   font-family:var(--font-mono);font-size:0.6875rem;font-weight:500;
   letter-spacing:0.08em;text-transform:uppercase;color:var(--green-600);margin:0;
 }
-.member-bio{font-size:0.9375rem;line-height:1.65;color:var(--text-body)}
 .member-head{display:flex;flex-direction:column;gap:4px}
 
 @media (max-width:900px){
@@ -358,7 +357,7 @@ p{margin:0}
   .gallery{grid-template-columns:1fr 1fr}
   .gallery-item:last-child{grid-column:1 / -1}
   .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-5)}
-  .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6) var(--space-5)}
+  .team-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-6) var(--space-4)}
   .gallery-wide img{aspect-ratio:3/2}
   .footer-main{grid-template-columns:1fr 1fr;gap:var(--space-6)}
   .footer-brand{grid-column:1 / -1}
@@ -369,15 +368,7 @@ p{margin:0}
   .stat{padding-left:12px}
   .stat-value{font-size:1.0625rem}
   .gallery{gap:var(--space-3)}
-  .team-grid{grid-template-columns:1fr;gap:var(--space-7)}
-  .member{
-    display:grid;grid-template-columns:96px minmax(0,1fr);
-    grid-template-areas:"photo head" "bio bio";
-    gap:var(--space-3) var(--space-4);align-items:center;
-  }
-  .member-photo{grid-area:photo}
-  .member-head{grid-area:head}
-  .member-bio{grid-area:bio}
+  .team-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-5) var(--space-4)}
   .site-header .container{min-height:0;flex-wrap:nowrap}
   .site-header .btn-sm{font-size:0.8125rem;padding:var(--space-2) var(--space-3);white-space:nowrap}
   html:not(.js) .site-header .container{flex-wrap:wrap}
