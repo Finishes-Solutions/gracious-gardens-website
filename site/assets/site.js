@@ -73,4 +73,43 @@
   window.addEventListener('scroll', requestUpdate, { passive: true });
   window.addEventListener('resize', requestUpdate);
   update();
+
+  // Collapsed-nav disclosure. The CSS hides the panel and shows the button
+  // below 900px; this only drives state, so a wider viewport needs no teardown.
+  const toggle = document.querySelector('.nav-toggle');
+  const nav = document.getElementById('site-nav');
+  if (header && toggle && nav) {
+    const wide = window.matchMedia('(min-width: 901px)');
+    const setOpen = (open) => {
+      header.classList.toggle('nav-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    const close = ({ refocus = false } = {}) => {
+      if (!header.classList.contains('nav-open')) return;
+      setOpen(false);
+      if (refocus) toggle.focus();
+    };
+
+    toggle.addEventListener('click', () => {
+      setOpen(!header.classList.contains('nav-open'));
+    });
+
+    // A link inside the panel navigates; same-page anchors do not, so close either way.
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) close();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close({ refocus: true });
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!header.contains(event.target)) close();
+    });
+
+    // Leaving the collapsed range must not strand aria-expanded="true".
+    const onWide = (event) => { if (event.matches) close(); };
+    if (wide.addEventListener) wide.addEventListener('change', onWide);
+    else wide.addListener(onWide);
+  }
 })();
