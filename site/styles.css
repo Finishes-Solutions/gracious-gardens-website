@@ -106,8 +106,8 @@ p{margin:0}
   min-height:72px;display:flex;align-items:center;justify-content:space-between;
   gap:var(--space-5);flex-wrap:wrap;padding-block:var(--space-3);
 }
-.brand-link{display:inline-flex;align-items:center}
-.brand-link img{height:40px;width:auto}
+.brand-link{display:inline-flex;align-items:center;min-width:0}
+.brand-link img{height:40px;width:auto;object-fit:contain;object-position:left}
 .nav{display:flex;gap:var(--space-2);align-items:center}
 .nav a{
   font-family:var(--font-body);font-size:0.875rem;font-weight:500;
@@ -118,7 +118,7 @@ p{margin:0}
 }
 .nav a:hover{background:var(--ink-50);color:var(--text-strong)}
 .nav a[aria-current="page"]{color:var(--green-600)}
-.header-actions{display:flex;align-items:center;gap:var(--space-4)}
+.header-actions{display:flex;align-items:center;gap:var(--space-4);flex-shrink:0}
 
 /* Hamburger: the bar collapses to a disclosure panel at --nav-collapse (900px).
    No-JS keeps the inline nav and hides the button, so links are never lost. */
@@ -155,20 +155,20 @@ p{margin:0}
 .hero .container{position:relative;padding-block:var(--space-10)}
 .hero-grid{display:grid;grid-template-columns:1.15fr 0.85fr;gap:var(--space-9);align-items:center}
 .hero h1{color:var(--white)}
-.hero .eyebrow{color:var(--green-400)}
-.hero .lede{color:var(--ink-300);max-width:34rem}
+.hero .eyebrow{color:#c2e8b6}
+.hero .lede{color:var(--white);max-width:34rem}
 .hero-copy{display:flex;flex-direction:column;gap:var(--space-5)}
 
 .hero .container{z-index:2}
 .hero-photo{min-height:min(620px,82vh);display:flex;align-items:center}
 .hero-photo .container{width:100%}
 .hero-photo::before{
-  z-index:1;background-image:linear-gradient(90deg,rgba(11,13,12,0.9) 0%,rgba(11,13,12,0.72) 45%,rgba(11,13,12,0.2) 100%);
+  z-index:1;background-image:linear-gradient(90deg,rgba(11,13,12,0.9) 0%,rgba(11,13,12,0.78) 48%,rgba(11,13,12,0.2) 100%);
   background-size:auto;-webkit-mask-image:none;mask-image:none;
 }
 .hero-img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover}
 .hero-short{min-height:min(440px,70vh)}
-.hero-note{font-size:0.9375rem;color:var(--ink-300)}
+.hero-note{font-size:0.9375rem;color:var(--white)}
 .hero-note a{color:var(--white)}
 
 .facts{
@@ -229,12 +229,11 @@ p{margin:0}
 .btn-ghost:hover{background:rgba(255,255,255,0.16);color:var(--white)}
 
 /* ---------- Green CTA band ---------- */
-.cta{position:relative;background:var(--green-600);color:var(--white);overflow:hidden}
+.cta{position:relative;background:var(--green-700);color:var(--white);overflow:hidden}
 .cta img{position:absolute;left:4%;top:50%;transform:translateY(-50%) rotate(calc(var(--p,0) * 24deg));will-change:transform;height:150%;width:auto;max-width:none;opacity:0.08}
 .cta .container{position:relative;padding-block:var(--space-10);display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-5)}
 .cta h2{color:var(--white);max-width:46rem}
-.cta .eyebrow{color:rgba(255,255,255,0.8)}
-.cta p{color:rgba(255,255,255,0.88);max-width:36rem;font-size:1.0625rem}
+.cta p{color:var(--white);max-width:36rem;font-size:1.0625rem}
 .cta .hl{background:var(--white);color:var(--green-800)}
 .cta .cta-alt{font-size:0.9375rem}
 .cta .cta-alt a{color:var(--white)}
@@ -263,13 +262,33 @@ p{margin:0}
   transform:scale(1.18) translateY(calc(var(--p,0) * -28px));will-change:transform;
 }
 
+/* ---------- Project sources and investor questions ---------- */
+main a:not(.btn){text-underline-offset:0.18em}
+.stat-value a{color:inherit;text-decoration-color:var(--green-500)}
+.section-links{display:flex;gap:var(--space-2) var(--space-5);flex-wrap:wrap}
+.section-links a,.question-links a{font-weight:600;padding-block:var(--space-2)}
+.milestone{margin:0}
+.milestone img{width:100%;height:auto;border-radius:var(--leaf-md)}
+.milestone figcaption,.updated{font-size:0.9375rem;color:var(--ink-700)}
+.milestone figcaption{margin-top:var(--space-3)}
+.question-links{display:flex;flex-direction:column;align-items:flex-start}
+.answers{max-width:42rem;display:grid;gap:var(--space-7);min-width:0}
+.answers section{display:grid;gap:var(--space-3)}
+.answers section + section{padding-top:var(--space-7);border-top:1px solid var(--border-default)}
+.answers h3{font-size:1.375rem}
+.answers section:target h3{color:var(--green-800)}
+@media (min-width:901px) and (min-height:650px){
+  #what-is-eb5 .split-head{position:sticky;top:110px}
+}
+
 /* ---------- Contact ---------- */
 .contact-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:var(--space-8) var(--space-9);align-items:start}
 .contact-main{max-width:42rem}
 .email-card{position:sticky;top:96px;border-top:3px solid var(--green-500);border-radius:var(--leaf-sm)}
 .email-card .btn{align-self:flex-start}
 .email-alt{font-size:0.9375rem;color:var(--text-muted);overflow-wrap:anywhere}
-.email-alt a,.hero-note a,.cta-alt a{white-space:nowrap}
+.hero-note,.cta-alt,.answers,.contact-main,.policy{overflow-wrap:anywhere}
+.email-card .btn{max-width:100%;text-align:center}
 .checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-3)}
 .checklist li{position:relative;padding-left:1.75rem}
 .checklist li::before{
@@ -340,22 +359,27 @@ p{margin:0}
 .member-head{display:flex;flex-direction:column;gap:4px}
 
 @media (max-width:900px){
-  .js .nav-toggle{display:inline-flex}
-  .js .nav{
-    display:none;position:absolute;left:0;right:0;top:100%;
+  .nav-ready .nav-toggle{display:inline-flex}
+  .nav-ready .nav{
+    display:none;position:absolute;max-height:calc(100dvh - 74px);overflow:auto;left:0;right:0;top:100%;
     flex-direction:column;align-items:stretch;gap:0;
     background:var(--white);border-bottom:1px solid var(--border-subtle);
     box-shadow:0 18px 30px -24px rgba(11,13,12,0.5);
     padding:var(--space-2) max(var(--gutter),env(safe-area-inset-left,0px)) var(--space-3);
   }
-  .js .site-header.nav-open .nav{display:flex}
-  .js .nav a{
+  .site-header.nav-ready.nav-open .nav{display:flex}
+  .nav-ready .nav a{
     min-height:48px;padding-inline:var(--space-2);border-radius:var(--radius-sm);
     font-size:1rem;border-bottom:1px solid var(--border-subtle);
   }
-  .js .nav a:last-child{border-bottom:0}
-  .js .nav a[aria-current="page"]{font-weight:600}
-  .site-header .container{position:relative;flex-wrap:nowrap}
+  .nav-ready .nav a:last-child{border-bottom:0}
+  .nav-ready .nav a[aria-current="page"]{font-weight:600}
+  .site-header .container{position:relative}
+  .site-header.nav-ready .container{flex-wrap:nowrap}
+  .site-header:not(.nav-ready){position:static}
+  .site-header:not(.nav-ready) .header-actions{max-width:100%;flex-wrap:wrap;justify-content:center}
+  .site-header:not(.nav-ready) .nav{flex-wrap:wrap;justify-content:center}
+  .hero-photo::before{background-image:linear-gradient(180deg,rgba(11,13,12,0.76) 0%,rgba(11,13,12,0.88) 100%)}
   .hero-grid{grid-template-columns:1fr;gap:var(--space-7)}
   .facts{justify-self:start;max-width:28rem}
   .split,.contact-grid,.feature{grid-template-columns:1fr}
@@ -376,13 +400,10 @@ p{margin:0}
   .stat-value{font-size:1.0625rem}
   .gallery{gap:var(--space-3)}
   .team-grid{grid-template-columns:1fr;gap:var(--space-6)}
-  .site-header .container{min-height:0;flex-wrap:nowrap}
+  .site-header .container{min-height:0}
   .site-header .btn-sm{font-size:0.8125rem;padding:var(--space-2) var(--space-3);white-space:nowrap}
-  html:not(.js) .site-header .container{flex-wrap:wrap}
-  html:not(.js) .nav{width:100%}
   .header-actions{gap:var(--space-2)}
   .hero .btn-group .btn{flex:1 1 100%}
-  .hero-photo::before{background-image:linear-gradient(180deg,rgba(11,13,12,0.6) 0%,rgba(11,13,12,0.88) 100%)}
   .brand-link img{height:34px}
 }
 @media (max-width:400px){
@@ -390,7 +411,12 @@ p{margin:0}
   .brand-link img{height:30px}
   .site-header .container{gap:var(--space-3)}
   .site-header .btn-sm{font-size:0.75rem;padding:6px 10px}
-  .nav-toggle{width:40px;height:40px}
+  .nav-toggle{width:44px;height:44px}
+}
+@media (max-width:360px){
+  .site-header .btn-sm{white-space:normal;text-align:center;max-width:8rem;line-height:1.2}
+  .header-actions{max-width:65%}
+  .stat-value{overflow-wrap:anywhere}
 }
 @media (prefers-reduced-motion:no-preference){
   html{scroll-behavior:smooth}
@@ -400,63 +426,12 @@ p{margin:0}
   ::view-transition-old(root),::view-transition-new(root){animation-duration:0.45s;animation-timing-function:var(--ease-smooth)}
   .site-header{view-transition-name:site-header}
 
-  @keyframes gg-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-  @keyframes gg-line{from{transform:translateY(110%)}to{transform:none}}
+  /* Motion is decorative. All text is visible before the first scroll. */
   @keyframes gg-settle{from{scale:1.24}to{scale:1.12}}
-  @keyframes gg-show{to{opacity:1;transform:none}}
-  @keyframes gg-uncover{to{transform:scaleY(0)}}
-
-  /* Hero: photo settles in, then drifts slower than the page on scroll */
   .hero-img{animation:gg-settle 2.6s var(--ease-smooth) both;translate:0 calc(var(--p,0) * 36px);will-change:transform}
-  .hero-copy > *{animation:gg-rise 0.9s var(--ease-smooth) both}
-  .hero-copy > h1{animation:none}
-  .hero .line > span{animation:gg-line 1.1s var(--ease-smooth) 0.1s both}
-  .hero .line + .line > span{animation-delay:0.22s}
-  .hero-copy > :nth-child(3){animation-delay:0.32s}
-  .hero-copy > :nth-child(4){animation-delay:0.42s}
-  .hero-copy > :nth-child(5){animation-delay:0.52s}
-  .facts{animation:gg-rise 1s var(--ease-smooth) 0.6s both}
-
-  /* Scroll reveals */
-  html.js [data-reveal]{
-    opacity:0;transform:translateY(28px);
-    transition:opacity 0.9s var(--ease-smooth),transform 0.9s var(--ease-smooth);
-    transition-delay:var(--reveal-delay,0ms);
-  }
-  html.js [data-reveal].is-in{opacity:1;transform:none}
-
-  /* Gallery: a curtain in the page colour slides away (bottom first) while the
-     image settles from a slight zoom. The image itself is never clipped, so the
-     browser always sees it and the reveal reliably fires. */
-  html.js [data-reveal="wipe"]{opacity:1;transform:none;position:relative}
-  html.js [data-reveal="wipe"]::after{
-    content:"";position:absolute;inset:-1px;z-index:1;background:var(--surface-page);
-    transform-origin:50% 0;
-    transition:transform 1.2s var(--ease-smooth) var(--reveal-delay,0ms);
-  }
-  html.js [data-reveal="wipe"] img{scale:1.18;transition:scale 1.8s var(--ease-smooth) var(--reveal-delay,0ms),transform 1.2s var(--ease-smooth)}
-  html.js [data-reveal="wipe"].is-in::after{transform:scaleY(0)}
-  html.js [data-reveal="wipe"].is-in img{scale:1}
-
-  /* Leaf mark: the green mark spins in, the photo mark follows on the same path
-     and locks exactly on top of it. Both end at the identical position. */
-  html.js [data-reveal-mark]::before,
-  html.js [data-reveal-mark] .mark-photo{
-    opacity:0;transform:rotate(-180deg) scale(0.5);
-    transition:opacity 0.7s var(--ease-smooth),transform 1.8s var(--ease-smooth);
-  }
-  html.js [data-reveal-mark] .mark-photo{transition-delay:0.35s}
-  html.js [data-reveal-mark].is-in::before,
-  html.js [data-reveal-mark].is-in .mark-photo{opacity:1;transform:none}
-  /* Once in place, the mark turns a little with scroll as one piece */
   .mark-frame{rotate:calc(var(--p,0) * 10deg)}
-
-  /* If the script never loads, show everything after a moment */
-  html.js:not(.js-ready) [data-reveal],
-  html.js:not(.js-ready) [data-reveal-mark] .mark-photo,
-  html.js:not(.js-ready) [data-reveal-mark]::before{animation:gg-show 0.6s ease 2.5s forwards}
-  html.js:not(.js-ready) [data-reveal="wipe"]::after{animation:gg-uncover 0.6s ease 2.5s forwards}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:0.01ms!important;animation-duration:0.01ms!important}
+  .gallery-item:hover img,.btn:hover{transform:none}
 }

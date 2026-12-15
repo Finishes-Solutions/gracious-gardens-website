@@ -6,6 +6,11 @@
     }
   },
   "routes": [
+    { "route": "/", "rewrite": "/index.html" },
+    { "route": "/index.html", "redirect": "/", "statusCode": 301 },
+    { "route": "/about", "redirect": "/about.html", "statusCode": 301 },
+    { "route": "/contact", "redirect": "/contact.html", "statusCode": 301 },
+    { "route": "/privacy", "redirect": "/privacy.html", "statusCode": 301 },
     {
       "route": "/assets/*",
       "headers": {
@@ -14,7 +19,7 @@
     }
   ],
   "globalHeaders": {
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://www.google-analytics.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://www.google-analytics.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",

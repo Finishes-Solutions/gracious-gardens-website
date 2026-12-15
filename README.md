@@ -1,0 +1,48 @@
+# Gracious Gardens EB-5 website
+
+Azure Static Web Apps serves `site/` as written. The GitHub Actions workflow tests the static files before uploading a pull request preview or deploying `main`. The tests are development dependencies only.
+
+## Check a change
+
+Use Node 22 or newer and Google Chrome. Run from the repository root.
+
+```sh
+npm ci --ignore-scripts --prefix tests
+npm test --prefix tests
+```
+
+Tests replay local pages with the configured headers and block third-party requests. They check the sitemap, canonical URLs, internal links, assets, JSON-LD, visible numbers, keyboard order, narrow layouts, disabled scripts, 404 behavior, contact events and automated axe rules. Manually check photo contrast and keyboard focus with the production font as well.
+
+Run the following against the Azure preview URL before merging routing changes and again against production. The script makes read-only requests. It checks actual Azure responses, including redirect targets and the missing-page status.
+
+```sh
+node tests/check-host.mjs https://www.graciousgardens-eb5.com
+```
+
+Keep the home URL at `/` and the three secondary canonical URLs ending in `.html`. Azure evaluates the root rule before the index redirect because [the default file can match a folder request](https://learn.microsoft.com/azure/static-web-apps/configuration#specify-route-patterns). Check the bare domain separately. Its forwarding runs outside this app. The desired permanent redirect preserves the full path and query at www, including `/contact.html?utm_source=test`, `/robots.txt` and `/sitemap.xml`. A missing URL must ultimately return 404.
+
+## Maintain project information
+
+- The project lead should confirm the apartment count, construction stage and dates against current project records before updating `#project-facts` and `#project-status`. Keep the wider development separate from the apartment scope. The [April 23, 2026 announcement](https://www.finishessolutions.com/post/breaking-ground-on-gracious-gardens-a-vision-for-waller-s-future) is the source of the groundbreaking photo. [Texas registration TABS2026011197](https://www.tdlr.texas.gov/TABS/Projects/TABS2026011197) documents the apartment building scope.
+- Have immigration counsel and the project team verify any change to the reported approval, TEA designation, regional center attribution, investor requirements or disclosures. Keep the application and individual petition distinct. Do not put private offering documents or records in this public directory.
+- The content owner should check [8 USC § 1153(b)(5)(C)](https://uscode.house.gov/us/usc/t8/s1153/) and the published federal adjustment before January 1, 2027 and again on that date. Update both the statistics and `#investment-minimum` in `site/index.html`. Change the test fixture for the reviewed amount together with the page. Keep historical dollar amounts dated and never infer a future minimum. Check Contact, metadata and social previews for stale claims.
+- Keep all five headers and footers in sync. If changing the booking URL, verify that the calendar lists the intended service and available times in a signed-out desktop and narrow view. Stop before submission. Keep a plain email address visible.
+- For a reciprocal link from the developer’s announcement, use [Gracious Gardens EB-5 apartment project in Waller](https://www.graciousgardens-eb5.com/#project-facts). That announcement is maintained separately.
+
+## Measure outcomes
+
+Compare the 28 full days before and after a release, excluding the deployment day. Record unavailable measures as unknown. Never commit reports containing personal information.
+
+1. In Search Console, submit `/sitemap.xml` if absent. Inspect all four URLs and their Google-selected canonicals. Record impressions and clicks for branded and nonbranded searches separately. Check Bing Webmaster Tools for cited URLs and AI citations where available.
+2. Verify search crawler access using request logs if available. The wildcard policy in `robots.txt` allows search and training crawlers. [OpenAI search and training preferences](https://developers.openai.com/api/docs/bots) can be changed independently.
+3. Check GA4 for existing events before defining conversions. The site sends `booking_click` and `email_click` with `page` and `placement`. Register any needed event-scoped custom dimensions in GA4. Keep full email links, form fields and personal information out of event parameters. Count confirmed meetings separately in Microsoft Bookings.
+4. Each month record the answer and source URL returned for each of these questions. Report the number of accurate, supported answers out of six. Flag invented details separately.
+
+| Question | Evidence to look for |
+| --- | --- |
+| What is being built in Waller? | Developer, location, apartment scope and dated project update |
+| How many apartments are planned? | Verified scoped count or a clear statement that the count needs confirmation |
+| What did USCIS approve? | Reported Form I-956F approval and a separate individual petition |
+| Does high unemployment guarantee priority processing? | Distinction between visa set-asides and rural priority |
+| Is December 31, 2026 a general filing cutoff? | Effective date and scope of the investment minimum adjustment |
+| Can I request information without booking? | Correct public inbox and no sensitive documents needed for an initial inquiry |

@@ -9,11 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/styles.css">
-<script>document.documentElement.classList.add('js')</script>
-<script src="/assets/site.js" defer></script>
-<script src="/assets/analytics.js" defer></script>
-<base href="/">
+<link rel="stylesheet" href="/styles.css?v=2">
+<script src="/assets/site.js?v=2" defer></script>
+<script src="/assets/analytics.js?v=2" defer></script>
 </head>
 <body>
 
@@ -21,20 +19,20 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="brand-link" href="index.html"><img src="assets/gg-lockup-h-436.png" width="218" height="40" alt="Gracious Gardens Apartments"></a>
+    <a class="brand-link" href="/"><img src="/assets/gg-lockup-h-436.png" width="218" height="40" alt="Gracious Gardens Apartments"></a>
     <div class="header-actions">
       <nav class="nav" id="site-nav" aria-label="Main">
-        <a href="index.html">Project</a>
-        <a href="about.html">About</a>
-        <a href="contact.html">Contact</a>
+        <a href="/">Project</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="visually-hidden">Menu</span></button>
     </div>
   </div>
 </header>
 
-<main id="main">
+<main id="main" tabindex="-1">
   <div class="hero">
     <div class="container">
       <div class="hero-copy">
@@ -42,7 +40,7 @@
         <h1><span class="line"><span>Page not found</span></span></h1>
         <p class="lede">That page does not exist or has moved.</p>
         <div class="btn-group">
-          <a class="btn btn-primary btn-lg" href="index.html">Go to the project page</a>
+          <a class="btn btn-primary btn-lg" href="/">Go to the project page</a>
         </div>
       </div>
     </div>
@@ -52,24 +50,25 @@
 <footer class="site-footer">
   <div class="container footer-main">
     <div class="footer-brand">
-      <img src="assets/finishes-logo-white-198.png" width="99" height="46" alt="Finishes Solutions">
+      <img src="/assets/finishes-logo-white-198.png" width="99" height="46" alt="Finishes Solutions">
       <p>Gracious Gardens is developed and operated by Finishes Solutions, a fully-integrated real estate development and operations firm. Building a future together.</p>
-      <a class="footer-site-link" href="https://finishessolutions.com" target="_blank" rel="noopener">finishessolutions.com<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="footer-site-link" href="https://www.finishessolutions.com/" target="_blank" rel="noopener">finishessolutions.com<span class="visually-hidden"> (opens in a new tab)</span></a>
     </div>
     <div class="footer-col">
       <h2>Project</h2>
       <ul>
-        <li><a href="index.html">Gracious Gardens</a></li>
-        <li><a href="index.html#what-is-eb5">What EB-5 is</a></li>
-        <li><a href="about.html">About us</a></li>
+        <li><a href="/">Gracious Gardens</a></li>
+        <li><a href="/#project-status">Project updates</a></li>
+        <li><a href="/#what-is-eb5">EB-5 questions</a></li>
+        <li><a href="/about.html">About us</a></li>
       </ul>
     </div>
     <div class="footer-col">
       <h2>Contact</h2>
       <ul>
-        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (opens in a new tab)</span></a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <li><a href="privacy.html">Privacy notice</a></li>
+        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
+        <li><a href="/contact.html">Contact</a></li>
+        <li><a href="/privacy.html">Privacy notice</a></li>
       </ul>
     </div>
   </div>
@@ -77,7 +76,7 @@
     <div class="container">
       <div class="footer-meta">
         <span>&copy; 2026 Finishes Solutions LLC. All rights reserved.</span>
-        <span><a href="privacy.html">Privacy</a></span>
+        <span><a href="/privacy.html">Privacy</a></span>
       </div>
       <p class="disclaimer">This website is for information only and is not an offer to sell, or a solicitation of an offer to buy, any security. Any offering is made solely through the offering documents, to verified accredited investors. EB-5 investment involves substantial risk, including loss of capital and denial of immigration benefits. Nothing here is legal, tax, or immigration advice. Project approvals do not guarantee any immigration or financial outcome.</p>
     </div>
