@@ -18,4 +18,20 @@
 
   gtag('js', new Date());
   gtag('config', MEASUREMENT_ID);
+
+  // Measure the handoff, never the contents of an inquiry or a completed booking.
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const page = canonical ? new URL(canonical.href).pathname : '/404.html';
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const booking = link.origin === 'https://bookings.cloud.microsoft';
+    if (!booking && link.protocol !== 'mailto:') return;
+
+    const region = link.closest('header, footer, aside, .hero, .cta');
+    const placement = region?.matches('.hero') ? 'hero'
+      : region?.matches('.cta') ? 'cta'
+      : region?.localName || 'content';
+    gtag('event', booking ? 'booking_click' : 'email_click', { page, placement });
+  });
 })();

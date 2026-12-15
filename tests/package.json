@@ -1,0 +1,11 @@
+{
+  "name": "gracious-gardens-checks",
+  "private": true,
+  "scripts": {
+    "test": "node --test site.test.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.0"
+  }
+}
