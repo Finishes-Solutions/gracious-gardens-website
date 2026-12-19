@@ -49,11 +49,10 @@
 </script>
 <link rel="icon" href="/assets/favicon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/styles.css?v=2">
-<script src="/assets/site.js?v=2" defer></script>
+<link rel="preload" href="/assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=5">
+<link rel="stylesheet" href="/interior.css?v=5">
+<script src="/assets/site.js?v=5" defer></script>
 <script src="/assets/analytics.js?v=2" defer></script>
 </head>
 <body>
@@ -62,14 +61,16 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="brand-link" href="/"><img src="/assets/gg-lockup-h-436.png" width="218" height="40" alt="Gracious Gardens Apartments"></a>
+    <a class="brand-link" href="/">
+      <span class="brand-name">Gracious Gardens <span>Apartments</span></span>
+    </a>
     <div class="header-actions">
       <nav class="nav" id="site-nav" aria-label="Main">
         <a href="/">Project</a>
         <a href="/about.html">About</a>
         <a href="/contact.html" aria-current="page">Contact</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
+      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener"><span class="booking-label">Schedule a Consultation</span><span class="booking-short">Book a call</span><span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="visually-hidden">Menu</span></button>
     </div>
   </div>
@@ -77,63 +78,55 @@
 
 <main id="main" tabindex="-1">
 
-  <div class="hero hero-photo hero-short">
-    <img class="hero-img" src="/assets/photos/gg-courtyard-1600.webp" srcset="/assets/photos/gg-courtyard-800.webp 800w, /assets/photos/gg-courtyard-1600.webp 1600w" sizes="100vw" width="1600" height="1074" fetchpriority="high" decoding="async" alt="" data-parallax>
-    <div class="container">
-      <div class="hero-copy">
-        <p class="eyebrow">Gracious Gardens EB-5</p>
-        <h1><span class="line"><span>Contact</span></span></h1>
-        <p class="lede">Choose a 30-minute online meeting through Microsoft Bookings. Check the time zone shown on the calendar before you book.</p>
-        <div class="btn-group">
-          <a class="btn btn-primary btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
-        </div>
-        <p class="hero-note">No time available? Email <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
-      </div>
+  <div class="container interior-lead hero">
+    <div class="interior-copy">
+      <h1>Talk to our <em>EB-5 team</em></h1>
+      <p>Meet online for 30 minutes to discuss floor plans, construction or the <a href="/#what-is-eb5">EB-5 process</a>.</p>
+      <a class="btn btn-primary btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
+      <p class="hero-note">Prefer email? <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
     </div>
+    <figure class="interior-figure">
+      <div class="interior-frame">
+        <img src="/assets/photos/gg-drive-1600.webp" srcset="/assets/photos/gg-drive-800.webp 800w, /assets/photos/gg-drive-1600.webp 1600w" sizes="(max-width: 900px) 100vw, (max-width: 1500px) 48vw, 690px" width="1600" height="1074" fetchpriority="high" alt="View from a timber stair landing down the drive between the proposed apartments" data-parallax>
+      </div>
+      <figcaption>
+        <details class="visual-note">
+          <summary>Architectural rendering of Gracious Gardens, Waller, Texas</summary>
+          <p>This rendering is for reference only. The buildings, grounds, finishes and lighting shown do not represent the final design.</p>
+        </details>
+      </figcaption>
+    </figure>
   </div>
 
-  <section class="band">
-    <div class="container contact-grid">
+  <div class="container contact-body">
+    <div class="contact-questions">
+      <section id="request-documents">
+        <h2>How do I request documents?</h2>
+        <p><a href="mailto:EB5admin@finishessolutions.com">Email the team</a> to ask about construction, the apartment plans, the regional center or the <a href="/#project-approval">Form I-956F approval</a>. We’ll explain what we can share.</p>
+        <p>A general question is enough. Please keep personal immigration records, identification and financial documents out of your initial email.</p>
+      </section>
 
-      <div class="contact-main stack">
-        <div class="card card-green" id="request-documents">
-          <p class="eyebrow eyebrow-green">Project information</p>
-          <h2 class="h3">How do I request documents?</h2>
-          <p>Email <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a> to ask about construction, the apartment plans, the regional center or the <a href="/#project-approval">Form I-956F approval</a>. The Gracious Gardens team at Finishes Solutions will explain what we can share.</p>
-          <p>A general question is enough. Please keep personal immigration records, identification and financial documents out of your initial email.</p>
-        </div>
+      <section>
+        <h2>Who can ask a question?</h2>
+        <p>You can send a general inquiry without verifying your investor status. Only verified accredited investors may participate in the offering. Verification requires documentation and takes place separately from a booking.</p>
+      </section>
 
-        <div class="stack-tight">
-          <h2 class="h3">What will we cover on the call?</h2>
-          <p>We’ll discuss the project timeline, the <a href="/#what-is-eb5">EB-5 process</a> and the filing questions to take to your immigration attorney. We can also explain how to request additional materials.</p>
-        </div>
-
-        <div class="stack-tight">
-          <h2 class="h3">Who can ask a question?</h2>
-          <p>You can send a general inquiry without verifying your investor status. Only verified accredited investors may participate in the offering. Verification requires documentation and takes place separately from a booking.</p>
-        </div>
-
-        <div class="stack-tight">
-          <h2 class="h3">Your information</h2>
-          <p>What we collect, why, and who sees it is set out in our <a href="/privacy.html">privacy notice</a>. We do not sell your information or pass it to unaffiliated third parties for their own marketing.</p>
-        </div>
-      </div>
-
-      <aside class="card email-card" aria-labelledby="email-card-heading">
-        <p class="eyebrow eyebrow-green">Schedule a Consultation</p>
-        <h2 class="h3" id="email-card-heading">What to have ready</h2>
-        <p>Microsoft Bookings asks for your name and email and offers fields for contact details and special requests. You can leave personal questions for the call.</p>
-        <ul class="checklist">
-          <li>Which project documents would you like to review?</li>
-          <li>What would you like to know about construction?</li>
-          <li>Which filing or timing questions would you like to take to your attorney?</li>
-        </ul>
-        <a class="btn btn-primary btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
-        <p class="email-alt">Prefer email? Write to <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
-      </aside>
-
+      <section>
+        <h2>Your information</h2>
+        <p>What we collect, why, and who sees it is set out in our <a href="/privacy.html">privacy notice</a>. We do not sell your information or pass it to unaffiliated third parties for their own marketing.</p>
+      </section>
     </div>
-  </section>
+
+    <aside class="contact-guide" aria-labelledby="email-card-heading">
+      <h2 id="email-card-heading">Before <em>your call</em></h2>
+      <p>Check the time zone in Microsoft Bookings and enter your name and email. Think about what you’d like to discuss.</p>
+      <ul class="checklist">
+        <li>Which project documents would you like to review?</li>
+        <li>Which construction milestones matter to you?</li>
+        <li>Which filing questions should you take to your immigration attorney?</li>
+      </ul>
+    </aside>
+  </div>
 
 </main>
 
@@ -141,7 +134,7 @@
   <div class="container footer-main">
     <div class="footer-brand">
       <img src="/assets/finishes-logo-white-198.png" width="99" height="46" alt="Finishes Solutions">
-      <p>Gracious Gardens is developed and operated by Finishes Solutions, a fully-integrated real estate development and operations firm. Building a future together.</p>
+      <p>Finishes Solutions develops and operates Gracious Gardens in Waller, Texas.</p>
       <a class="footer-site-link" href="https://www.finishessolutions.com/" target="_blank" rel="noopener">finishessolutions.com<span class="visually-hidden"> (opens in a new tab)</span></a>
     </div>
     <div class="footer-col">
@@ -156,9 +149,8 @@
     <div class="footer-col">
       <h2>Contact</h2>
       <ul>
-        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
-        <li><a href="/contact.html">Contact</a></li>
-        <li><a href="/privacy.html">Privacy notice</a></li>
+        <li><a href="/contact.html">Contact the team</a></li>
+        <li><a href="/contact.html#request-documents">Request documents</a></li>
       </ul>
     </div>
   </div>

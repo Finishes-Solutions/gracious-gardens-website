@@ -58,27 +58,33 @@
 </script>
 <link rel="icon" href="/assets/favicon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/styles.css?v=2">
-<script src="/assets/site.js?v=2" defer></script>
+<link rel="preload" href="/assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=5">
+<link rel="stylesheet" href="/project.css?v=6">
+<link rel="stylesheet" href="/assets/model.css?v=4">
+<link rel="stylesheet" href="/assets/explorer.css?v=8">
+<script src="/assets/explorer.js?v=8" type="module"></script>
+<script src="/assets/model.js?v=4" type="module"></script>
+<script src="/assets/site.js?v=5" defer></script>
+<script src="/assets/project.js?v=5" defer></script>
 <script src="/assets/analytics.js?v=2" defer></script>
 </head>
-<body>
+<body class="home">
 
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
   <div class="container">
-    <a class="brand-link" href="/"><img src="/assets/gg-lockup-h-436.png" width="218" height="40" alt="Gracious Gardens Apartments"></a>
+    <a class="brand-link" href="/">
+      <span class="brand-name">Gracious Gardens <span>Apartments</span></span>
+    </a>
     <div class="header-actions">
       <nav class="nav" id="site-nav" aria-label="Main">
         <a href="/" aria-current="page">Project</a>
         <a href="/about.html">About</a>
         <a href="/contact.html">Contact</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
+      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener"><span class="booking-label">Schedule a Consultation</span><span class="booking-short">Book a call</span><span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="visually-hidden">Menu</span></button>
     </div>
   </div>
@@ -86,86 +92,183 @@
 
 <main id="main" tabindex="-1">
 
-  <div class="hero hero-photo">
-    <img class="hero-img" src="/assets/photos/gg-exterior-1600.webp" srcset="/assets/photos/gg-exterior-800.webp 800w, /assets/photos/gg-exterior-1600.webp 1600w" sizes="100vw" width="1600" height="1074" fetchpriority="high" decoding="async" alt="" data-parallax>
-    <div class="container">
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">EB-5 Immigrant Investor Program</p>
-          <h1><span class="line"><span>Gracious</span></span> <span class="line"><span>Gardens</span></span></h1>
-          <p class="lede">Gracious Gardens is a 10-building EB-5 apartment project in Waller, Texas. Finishes Solutions is the developer and operator.</p>
-          <div class="btn-group">
-            <a class="btn btn-primary btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
-            <a class="btn btn-ghost btn-lg" href="#what-is-eb5">EB-5 questions</a>
-          </div>
-        </div>
-        <div class="facts">
-          <p class="facts-label">At a glance</p>
-          <dl>
-            <div><dt>Location</dt><dd>Waller, Texas</dd></div>
-            <div><dt>Area type</dt><dd>High-unemployment targeted employment area (TEA)</dd></div>
-            <div><dt>Developer and operator</dt><dd>Finishes Solutions</dd></div>
-          </dl>
+  <section class="hero tour" aria-label="Gracious Gardens project">
+    <div class="tour-scene" aria-hidden="true">
+      <div class="tour-frame is-active" data-title="Aerial">
+        <div class="aerial-source">
+          <img src="/assets/photos/gg-aerial-1600.webp" srcset="/assets/photos/gg-aerial-800.webp 800w, /assets/photos/gg-aerial-1600.webp 1600w" sizes="(orientation: portrait) 150vh, 100vw" width="1600" height="1074" fetchpriority="high" alt="">
+          <!-- Linework is in the same coordinates as the supplied 1600 x 1074 rendering. -->
+          <svg class="roof-trace" viewBox="0 0 1600 1074" fill="none" stroke="currentColor" stroke-linejoin="round">
+            <path pathLength="1" d="M1244 383 989 458 1002 456 995 598 1389 752 1467 701 1513 711 1538 692 1576 522 1600 484 1565 454 1527 460 1458 435 1424 441 1284 408Z"/>
+            <path pathLength="1" d="M989 458 1020 447 1050 472 1062 469 1170 502 1202 489 1236 499 1205 512 1328 552 1375 547 1422 584 1502 538 1550 548 1576 522 1480 496 1430 441M1050 472 1040 615M1170 502 1152 651M1205 512 1192 662M1328 552 1316 722M1422 584 1389 752M1502 538 1472 696"/>
+            <path pathLength="1" d="M1020 447 1212 393 1398 433 1407 458 1236 499M1170 502 1148 414M1328 552 1404 531 1377 466 1236 499M1404 531 1422 584M1550 548 1513 711M1491 576 1539 591 1563 577M1482 629 1527 647 1550 628M997 550 1158 599 1189 586 1215 595M1210 620 1402 690 1476 644"/>
+            <path pathLength="1" d="M1017 465 1036 471 1034 496 1016 490ZM1071 476 1096 483 1093 511 1069 503ZM1067 526 1091 534 1088 561 1065 553ZM1063 576 1087 585 1084 611 1061 603ZM1117 542 1137 548 1135 575 1114 569ZM1112 593 1132 600 1130 627 1109 620ZM1244 584 1266 590 1263 618 1240 612ZM1236 638 1259 646 1256 676 1232 668ZM1294 603 1325 613 1321 643 1289 632ZM1286 659 1316 669 1312 699 1282 688ZM1360 568 1388 577 1384 606 1355 597ZM1351 628 1379 637 1375 666 1346 657ZM1341 688 1368 698 1364 727 1337 718Z"/>
+          </svg>
         </div>
       </div>
+      <div class="tour-frame" data-title="Exterior"><img src="/assets/photos/gg-exterior-1600.webp" srcset="/assets/photos/gg-exterior-800.webp 800w, /assets/photos/gg-exterior-1600.webp 1600w" sizes="(orientation: portrait) 150vh, 100vw" width="1600" height="1074" fetchpriority="low" decoding="async" alt=""></div>
+      <div class="tour-frame" data-title="Courtyard"><img src="/assets/photos/gg-courtyard-1600.webp" srcset="/assets/photos/gg-courtyard-800.webp 800w, /assets/photos/gg-courtyard-1600.webp 1600w" sizes="(orientation: portrait) 150vh, 100vw" width="1600" height="1074" fetchpriority="low" decoding="async" alt=""></div>
+      <div class="tour-frame" data-title="Main drive"><img src="/assets/photos/gg-drive-1600.webp" srcset="/assets/photos/gg-drive-800.webp 800w, /assets/photos/gg-drive-1600.webp 1600w" sizes="(orientation: portrait) 150vh, 100vw" width="1600" height="1074" fetchpriority="low" decoding="async" alt=""></div>
     </div>
-  </div>
-
-  <div class="stats">
-    <div class="container">
-      <div class="stats-grid">
-        <div class="stat">
-          <p class="stat-value"><a href="#project-approval">I-956F approved</a></p>
-          <p class="stat-label">Project · Feb 19, 2026</p>
-        </div>
-        <div class="stat">
-          <p class="stat-value">10 buildings</p>
-          <p class="stat-label">Apartment community</p>
-        </div>
-        <div class="stat">
-          <p class="stat-value">$800,000</p>
-          <p class="stat-label">TEA minimum through Dec 2026</p>
-        </div>
-        <div class="stat">
-          <p class="stat-value"><time datetime="2027-01-01">Jan 1, 2027</time></p>
-          <p class="stat-label">First inflation adjustment</p>
+    <div class="container tour-inner">
+      <div class="tour-copy">
+        <h1><span>Gracious</span> <em>Gardens</em></h1>
+        <p>One- to three-bedroom apartments in a planned EB-5 community in Waller, Texas.</p>
+        <div class="btn-group">
+          <a class="btn btn-inverse btn-lg" data-open-apartments href="#project-facts">Explore the project <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+          <a class="text-link" href="#what-is-eb5">EB-5 overview</a>
         </div>
       </div>
-    </div>
-  </div>
-
-  <section class="band feature-band" id="project-facts" aria-labelledby="facts-heading">
-    <div class="container feature">
-      <div class="feature-copy">
-        <p class="eyebrow eyebrow-green">The project</p>
-        <h2 id="facts-heading">What’s being built in Waller?</h2>
-        <p>Gracious Gardens plans call for 10 three-story apartment buildings at 20535 Stokes Road, Waller, Texas 77484, near Waller High School. The <a href="https://www.tdlr.texas.gov/TABS/Projects/TABS2026011197">Texas project registration</a> lists 199,290 square feet across the buildings.</p>
-        <p>The apartments are part of a larger 28-acre development that also includes plans for single-family homes and retail. For the specific scope of the EB-5 project, <a href="/contact.html#request-documents">request the project documents</a>.</p>
-        <p>Finishes Solutions brings the teams responsible for leasing and maintenance into the design process. <a href="/about.html#team-heading">Meet the project team</a>.</p>
-        <nav class="section-links" aria-label="Project details">
-          <a href="#project-status">Construction updates</a>
-          <a href="#project-approval">Project approval</a>
-          <a href="#renderings">Renderings</a>
-        </nav>
-      </div>
-      <div class="mark-frame" data-parallax aria-hidden="true">
-        <div class="mark-photo">
-          <img src="/assets/photos/gg-aerial-1600.webp" srcset="/assets/photos/gg-aerial-800.webp 800w, /assets/photos/gg-aerial-1600.webp 1600w" sizes="(max-width:900px) 80vw, 460px" width="1600" height="1074" loading="lazy" alt="" data-parallax>
+      <a class="model-pin" href="#building" hidden><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg> View in 3D</span></a>
+      <div class="tour-foot">
+        <span class="location"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> 20535 Stokes Road</span>
+        <a href="#renderings" class="view-label" aria-live="polite" aria-atomic="true"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6"/></svg><span>Aerial rendering</span></a>
+        <div class="view-controls" hidden>
+          <div class="view-index" aria-hidden="true"><span class="view-number">01</span><span class="view-track"></span>04</div>
+          <button type="button" class="round prev" aria-label="Previous rendering"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+          <button type="button" class="round next" aria-label="Next rendering"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="band sunken" id="project-status" aria-labelledby="status-heading">
-    <div class="container feature">
-      <figure class="milestone">
+  <section id="project-facts" aria-labelledby="facts-heading">
+    <div class="stats">
+      <div class="container">
+        <div class="stats-grid">
+          <div class="stat">
+            <p class="stat-value"><a href="#project-approval">I-956F approved</a></p>
+            <p class="stat-label">Project application · Feb 19, 2026</p>
+          </div>
+          <div class="stat">
+            <p class="stat-value">10 buildings</p>
+            <p class="stat-label">Apartment community</p>
+          </div>
+          <div class="stat">
+            <p class="stat-value"><a href="#investment-minimum">$800,000</a></p>
+            <p class="stat-label">TEA minimum through Dec 2026</p>
+          </div>
+          <div class="stat">
+            <p class="stat-value"><time datetime="2027-01-01">Jan 1, 2027</time></p>
+            <p class="stat-label">First inflation adjustment</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <figure class="building" id="building">
+      <div class="model-view">
+        <img src="/assets/photos/gg-courtyard-1600.webp" srcset="/assets/photos/gg-courtyard-800.webp 800w, /assets/photos/gg-courtyard-1600.webp 1600w" sizes="100vw" width="1600" height="1074" loading="lazy" alt="Architectural rendering of the proposed three-story apartment buildings">
+      </div>
+      <figcaption>
+        <details class="visual-note">
+          <summary>About the exterior views</summary>
+          <p>These renderings and 3D views are for reference only. The buildings, grounds, finishes and lighting shown do not represent the final design.</p>
+        </details>
+      </figcaption>
+    </figure>
+
+    <div class="band project">
+      <div class="container project-intro">
+        <h2 id="facts-heading" data-reveal>Ten buildings, <em>one community.</em></h2>
+        <div class="project-copy">
+          <p>The plans show three-story apartment buildings near Waller High School. The <a href="https://www.tdlr.texas.gov/TABS/Projects/TABS2026011197">Texas project registration</a> lists 199,290 square feet at 20535 Stokes Road, Waller, Texas 77484.</p>
+          <p>The apartments are part of a larger 28-acre development that also includes plans for single-family homes and retail. For the specific scope of the EB-5 project, <a href="/contact.html#request-documents">request the project documents</a>.</p>
+          <p>Finishes Solutions will manage the apartments it builds. Its leasing and maintenance teams help shape the design from the start.</p>
+          <a class="text-link" data-open-buildings href="#apartments" hidden>View building map <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+          <a class="text-link" href="/about.html#team-heading">Meet the project team <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery-band" id="renderings" aria-labelledby="gallery-heading">
+    <div class="container">
+      <div class="gallery-heading">
+        <h2 id="gallery-heading">Around the <em>grounds</em></h2>
+        <p>Proposed exterior views</p>
+      </div>
+      <div class="gallery">
+        <a data-reveal class="gallery-item" href="/assets/photos/gg-aerial-1600.webp">
+          <img src="/assets/photos/gg-aerial-1600.webp" srcset="/assets/photos/gg-aerial-800.webp 800w, /assets/photos/gg-aerial-1600.webp 1600w" sizes="(max-width: 600px) 90vw, 52vw" width="1600" height="1074" loading="lazy" decoding="async" alt="Rendering: Aerial view of three-story apartment buildings and parking along a river, backed by pine forest" data-parallax>
+          <span>Aerial <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6"/></svg></span>
+        </a>
+        <a data-reveal class="gallery-item" href="/assets/photos/gg-exterior-1600.webp">
+          <img src="/assets/photos/gg-exterior-1600.webp" srcset="/assets/photos/gg-exterior-800.webp 800w, /assets/photos/gg-exterior-1600.webp 1600w" sizes="(max-width: 600px) 90vw, 52vw" width="1600" height="1074" loading="lazy" decoding="async" alt="Rendering: Row of three-story apartment buildings beside a landscaped parking area" data-parallax>
+          <span>Exterior <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6"/></svg></span>
+        </a>
+        <a data-reveal class="gallery-item" href="/assets/photos/gg-courtyard-1600.webp">
+          <img src="/assets/photos/gg-courtyard-1600.webp" srcset="/assets/photos/gg-courtyard-800.webp 800w, /assets/photos/gg-courtyard-1600.webp 1600w" sizes="(max-width: 600px) 90vw, 52vw" width="1600" height="1074" loading="lazy" decoding="async" alt="Rendering: Two apartment buildings facing each other across parking, with a walkway between them" data-parallax>
+          <span>Courtyard <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6"/></svg></span>
+        </a>
+        <a data-reveal class="gallery-item" href="/assets/photos/gg-drive-1600.webp">
+          <img src="/assets/photos/gg-drive-1600.webp" srcset="/assets/photos/gg-drive-800.webp 800w, /assets/photos/gg-drive-1600.webp 1600w" sizes="(max-width: 600px) 90vw, 52vw" width="1600" height="1074" loading="lazy" decoding="async" alt="Rendering: View from a timber-framed stair landing down the main drive between apartment buildings" data-parallax>
+          <span>Main drive <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m4 4 6 6"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <template id="tour-tools">
+    <div class="model-controls" role="group" aria-label="3D building view">
+      <span class="tour-progress" aria-hidden="true" hidden></span>
+      <button type="button" class="play-tour" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path class="start" d="M7 4v16l13-8z" fill="currentColor"/><path class="pause" d="M8 5v14m8-14v14" stroke-width="3.5"/></svg>
+        <span>Play tour</span>
+      </button>
+      <div class="lighting" role="group" aria-label="Lighting">
+        <button type="button" aria-pressed="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0Z"/></svg>
+          Day
+        </button>
+        <button type="button" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 13A9 9 0 1 1 11 3.2 8 8 0 0 0 20.8 13Z"/></svg>
+          Dusk
+        </button>
+      </div>
+      <button type="button" class="expand-view" aria-label="Full screen" title="Full screen">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path class="enlarge" d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><path class="shrink" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
+      </button>
+      <span class="model-hint">Drag to rotate</span>
+      <a class="inside-link" href="#apartments" hidden>Explore inside <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+      <div class="orbit">
+        <button type="button" class="orbit-left" aria-label="Rotate building left" title="Rotate left">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7 M3 12h18"/></svg>
+        </button>
+        <button type="button" class="orbit-reset" aria-label="Reset view" title="Reset view">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+        </button>
+        <button type="button" class="orbit-right" aria-label="Rotate building right" title="Rotate right">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5l7 7-7 7M21 12H3"/></svg>
+        </button>
+      </div>
+    </div>
+  </template>
+
+  <dialog class="lightbox" aria-label="Architectural renderings">
+    <button type="button" aria-label="Close gallery" class="round close" autofocus><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+    <div class="full-photo"></div>
+    <div class="full-caption">
+      <details class="visual-note">
+        <summary><span aria-live="polite" aria-atomic="true"></span></summary>
+      </details>
+      <div class="view-controls" hidden>
+          <div class="view-index" aria-hidden="true"><span class="view-number">01</span><span class="view-track"></span>04</div>
+          <button type="button" class="round prev" aria-label="Previous rendering"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+          <button type="button" class="round next" aria-label="Next rendering"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button>
+        </div>
+    </div>
+  </dialog>
+
+  <section class="band milestone" id="project-status" aria-labelledby="status-heading">
+    <div class="container project-layout">
+      <figure data-reveal>
         <img src="/assets/photos/gg-groundbreaking.jpg" width="980" height="653" loading="lazy" decoding="async" alt="Project partners wearing hard hats turn the first shovels of soil at Gracious Gardens">
-        <figcaption>Gracious Gardens groundbreaking in Waller, Texas. Photo courtesy of Finishes Solutions.</figcaption>
+        <figcaption>Photo courtesy of Finishes Solutions.</figcaption>
       </figure>
-      <div class="feature-copy">
-        <p class="eyebrow eyebrow-green">Project update · <time datetime="2026-04-23">April 23, 2026</time></p>
-        <h2 id="status-heading">Groundbreaking at Gracious Gardens</h2>
-        <p>Finishes Solutions announced the groundbreaking for the wider development on April 23. The project team and local partners gathered at the site just south of Waller High School.</p>
+      <div class="project-copy" data-reveal>
+        <h2 id="status-heading">Breaking ground <em>in Waller</em></h2>
+        <p>Finishes Solutions announced the groundbreaking for the wider development on <time datetime="2026-04-23">April 23, 2026</time>. The project team and local partners gathered at the site just south of Waller High School.</p>
         <p><a href="https://www.finishessolutions.com/post/breaking-ground-on-gracious-gardens-a-vision-for-waller-s-future">Read the announcement and view event photos</a></p>
         <p>For the current stage of apartment construction or an updated unit count, <a href="/contact.html#request-documents">request a project update</a>.</p>
       </div>
@@ -173,10 +276,9 @@
   </section>
 
   <section class="band" id="what-is-eb5" aria-labelledby="questions-heading">
-    <div class="container split">
+    <div class="container investor-layout">
       <div class="split-head">
-        <p class="eyebrow eyebrow-green">Investor questions</p>
-        <h2 id="questions-heading">EB-5 at Gracious Gardens</h2>
+        <h2 id="questions-heading">EB-5 at <em>Gracious Gardens</em></h2>
         <p class="updated">Updated <time datetime="2026-12-15">December 15, 2026</time></p>
         <nav class="question-links" aria-label="EB-5 questions">
           <a href="#project-approval">Project approval</a>
@@ -191,7 +293,7 @@
           <h3>What did USCIS approve?</h3>
           <p>Finishes Solutions reports that U.S. Citizenship and Immigration Services (USCIS) approved the Gracious Gardens project application, Form I-956F, on <time datetime="2026-02-19">February 19, 2026</time>. Each investor must file a separate petition.</p>
           <p>Investors can lose their capital. Project approval guarantees neither an immigration benefit nor a financial return.</p>
-          <p><a href="https://www.uscis.gov/policy-manual/volume-6-part-g-chapter-5">How USCIS reviews project applications</a> · <a href="/contact.html#request-documents">Request approval information</a></p>
+          <p><a href="https://www.uscis.gov/policy-manual/volume-6-part-g-chapter-5">How USCIS reviews project applications</a></p>
         </section>
         <section id="investor-petition">
           <h3>What is EB-5 and how does an investor apply?</h3>
@@ -212,52 +314,78 @@
         </section>
         <section id="project-documents">
           <h3>Can I ask for information without booking a call?</h3>
-          <p>Yes. Email <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a> with a general question. Our team can explain which project documents are available. Any offering is made only through offering documents to verified accredited investors.</p>
+          <p>Yes. You can <a href="/contact.html#request-documents">request project documents by email</a>. Any offering is made only through offering documents to verified accredited investors.</p>
         </section>
       </div>
     </div>
   </section>
 
-  <section class="band gallery-band" id="renderings" aria-labelledby="gallery-heading">
-    <div class="container stack">
-      <p class="eyebrow eyebrow-green">The community</p>
-      <h2 id="gallery-heading">Apartment renderings</h2>
-      <div class="gallery">
-        <div class="gallery-item gallery-wide">
-          <img src="/assets/photos/gg-aerial-1600.webp" srcset="/assets/photos/gg-aerial-800.webp 800w, /assets/photos/gg-aerial-1600.webp 1600w" sizes="(max-width:1240px) 100vw, 1192px" width="1600" height="1074" loading="lazy" alt="Rendering: Aerial view of three-story apartment buildings and parking along a river, backed by pine forest">
-        </div>
-        <div class="gallery-item">
-          <img src="/assets/photos/gg-exterior-1600.webp" srcset="/assets/photos/gg-exterior-800.webp 800w, /assets/photos/gg-exterior-1600.webp 1600w" sizes="(max-width:900px) 100vw, 400px" width="1600" height="1074" loading="lazy" alt="Rendering: Row of three-story apartment buildings beside a landscaped parking area">
-        </div>
-        <div class="gallery-item">
-          <img src="/assets/photos/gg-courtyard-1600.webp" srcset="/assets/photos/gg-courtyard-800.webp 800w, /assets/photos/gg-courtyard-1600.webp 1600w" sizes="(max-width:900px) 100vw, 400px" width="1600" height="1074" loading="lazy" alt="Rendering: Two apartment buildings facing each other across parking, with a walkway between them">
-        </div>
-        <div class="gallery-item">
-          <img src="/assets/photos/gg-drive-1600.webp" srcset="/assets/photos/gg-drive-800.webp 800w, /assets/photos/gg-drive-1600.webp 1600w" sizes="(max-width:900px) 100vw, 400px" width="1600" height="1074" loading="lazy" alt="Rendering: View from a timber-framed stair landing down the main drive between apartment buildings">
-        </div>
-      </div>
-      <p class="gallery-note">Architectural renderings show the proposed design. See the <a href="#project-status">groundbreaking photo</a> for a view of the site at the event.</p>
+  <section class="cta" aria-labelledby="cta-heading">
+    <img src="/assets/gg-mark-white.png" width="482" height="540" alt="" loading="lazy" data-parallax>
+    <div class="container">
+      <h2 id="cta-heading">Talk with the <em>project team</em></h2>
+      <p>Meet online for 30 minutes to discuss the apartment plans and EB-5 application.</p>
+      <a class="btn btn-inverse btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
+      <p class="cta-alt"><a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
     </div>
   </section>
 
-  <div class="cta">
-    <img src="/assets/gg-mark-white.png" alt="" data-parallax>
-    <div class="container">
-      <p class="eyebrow">Speak with the team</p>
-      <h2>Questions about <span class="hl">Gracious Gardens?</span></h2>
-      <p>Ask about the apartment plans, the project application or the documents available to you. Choose a 30-minute online meeting through Microsoft Bookings or send us an email.</p>
-      <a class="btn btn-inverse btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
-      <p class="cta-alt">Prefer email? Write to <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
+  <dialog id="apartments" aria-label="Apartment explorer">
+    <div class="apt-top">
+      <button class="apt-return" type="button" aria-label="Back" hidden></button>
+      <div class="apt-location"></div>
+      <button class="apt-ar" type="button" aria-label="View in AR" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V3h4m12 0h4v4m0 10v4h-4M6 21H2v-4M12 5l6.5 3.6v6.8L12 19l-6.5-3.6V8.6L12 5Zm0 14v-7l6.5-3.4M12 12 5.5 8.6"/></svg>
+        <span><span>View in </span>AR</span>
+      </button>
+      <button class="apt-info" type="button" aria-label="About the plans" title="About the plans and finishes" aria-haspopup="dialog"></button>
+      <button class="apt-close" type="button" aria-label="Close apartment explorer" autofocus></button>
     </div>
-  </div>
-
+    <div class="apt-stage">
+      <canvas tabindex="0" aria-label="Interactive apartment model"></canvas>
+      <div class="apt-pins"></div>
+      <div class="apt-tools"></div>
+      <div class="apt-loading" role="status">Preparing the apartments…</div>
+    </div>
+    <div class="apt-side">
+      <div class="apt-switch" role="group" aria-label="Explore apartments by">
+        <button type="button" data-view="layouts">Layouts</button>
+        <button type="button" data-view="site">Buildings</button>
+      </div>
+      <section class="apt-detail" aria-label="Apartment controls"></section>
+    </div>
+    <template id="ar-preview">
+      <dialog class="apt-ar-sheet" aria-labelledby="ar-heading">
+        <button type="button" aria-label="Close AR preview"></button>
+        <h2 id="ar-heading">View in AR</h2>
+        <div class="apt-ar-label"></div>
+        <img class="apt-qr" alt="Scan to open this apartment on your phone" hidden>
+        <img class="apt-ar-plan" alt="Furnished apartment plan" hidden>
+        <p></p>
+        <a class="apt-launch" aria-label="Place in your space" hidden><img src="/assets/ar.svg" alt="" width="24" height="24"></a>
+        <small></small>
+        <details class="visual-note">
+          <summary>About the model and finishes</summary>
+        </details>
+      </dialog>
+    </template>
+    <dialog class="apt-notes" aria-labelledby="plan-heading">
+      <button type="button" class="apt-notes-close" aria-label="Close plan notes"></button>
+      <h2 id="plan-heading" tabindex="-1" autofocus>About the plans and finishes</h2>
+      <p class="visual-disclaimer">The floor plans, renderings, 3D walkthroughs and AR models are for reference only. The layouts, finishes, furnishings and views shown do not represent the final design of the apartments.</p>
+      <p>The models follow the December 2025 apartment permit drawings. Rentable areas are from sheets G1-006, G2-006 and G3-006. Furniture draws on the earlier January 2025 layouts.</p>
+      <p>Apartment numbers follow the addressing plat, sheet ADD-4. It identifies 219 apartments, including 21 in Building 4. The phasing plan lists 220. The final count needs confirmation.</p>
+      <p>Accessible layouts follow drawing labels. The explorer does not show availability.</p>
+      <button type="button" class="btn btn-primary">Return to the model</button>
+    </dialog>
+  </dialog>
 </main>
 
 <footer class="site-footer">
   <div class="container footer-main">
     <div class="footer-brand">
       <img src="/assets/finishes-logo-white-198.png" width="99" height="46" alt="Finishes Solutions">
-      <p>Gracious Gardens is developed and operated by Finishes Solutions, a fully-integrated real estate development and operations firm. Building a future together.</p>
+      <p>Finishes Solutions develops and operates Gracious Gardens in Waller, Texas.</p>
       <a class="footer-site-link" href="https://www.finishessolutions.com/" target="_blank" rel="noopener">finishessolutions.com<span class="visually-hidden"> (opens in a new tab)</span></a>
     </div>
     <div class="footer-col">
@@ -272,9 +400,8 @@
     <div class="footer-col">
       <h2>Contact</h2>
       <ul>
-        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
-        <li><a href="/contact.html">Contact</a></li>
-        <li><a href="/privacy.html">Privacy notice</a></li>
+        <li><a href="/contact.html">Contact the team</a></li>
+        <li><a href="/contact.html#request-documents">Request documents</a></li>
       </ul>
     </div>
   </div>

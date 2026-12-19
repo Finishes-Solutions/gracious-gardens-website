@@ -2,6 +2,30 @@
 
 Azure Static Web Apps serves `site/` as written. The GitHub Actions workflow tests the static files before uploading a pull request preview or deploying `main`. The tests are development dependencies only.
 
+## Preview locally
+
+Run `node tests/serve.mjs` from the repository root with Node 22 or newer. Open [localhost:4173](http://localhost:4173/). The preview uses the site’s redirects, error page and security headers. It skips Google Analytics on loopback addresses. Refresh after edits and restart the server after changing routes.
+
+Open [the building viewer](http://localhost:4173/#building) to try the 20-second orbit, pause it, rotate the building, or switch between day and dusk. The scene illustrates one building from the supplied renderings. The geometry and grounds are approximate. Browsers without WebGL 2 or JavaScript show the original courtyard rendering. Reduced motion turns off automatic camera movement and leaves the tour available on demand.
+
+## Explore the apartments
+
+Open [the furnished layouts](http://localhost:4173/#apartments) or [the building map](http://localhost:4173/#apartments/site). Select a building to separate its three floors, select a floor, then pick an apartment. **Step inside** opens a first-person view. Drag to look around. Tap the floor or the corner map to walk around obstacles, or use a room button to jump to that view. The thumbstick, held arrows and WASD support continuous walking. A quick arrow tap takes one step. Reduced motion makes point-to-point moves instant. Links to individual floors and rooms work directly, including [Building 4, first floor](http://localhost:4173/#apartments/floor/4/1) and [Apartment 412](http://localhost:4173/#apartments/unit/412).
+
+The apartment explorer uses the supplied reference compilation, Gracious Gardens Apartment Plans. Page 4 (ADD-4) provides the 219 numbered addresses and 11 accessible designations. Page 1 flags a conflict with the 220-unit phasing and code documents. Leave the discrepancy visible until confirmed. The three permit sets on pages 7–18 govern layouts and rentable areas. The January furniture studies on pages 19–24 inform staging. Furniture, finishes and outdoor views are illustrative. The source compilation stays outside the public directory.
+
+`site/assets/housing.js` maps addresses to layout types. The model combines those six layouts with the stair cores and exterior shells. The explorer loads its local Three.js r180 module on demand. After editing geometry or finishes, run `node tests/render-plans.mjs` with the test dependencies installed. This regenerates the overhead maps and static fallback views in `site/assets/plans/` from the models in Chrome. No network access is needed.
+
+The interior uses local, optimized [Poly Haven CC0](https://polyhaven.com/license) material maps from [Laminate Floor 02](https://polyhaven.com/a/laminate_floor_02), [Oak Wood Planks](https://polyhaven.com/a/oak_wood_planks), [Rough Linen](https://polyhaven.com/a/rough_linen), [White Plaster 02](https://polyhaven.com/a/white_plaster_02) and [Marble 01](https://polyhaven.com/a/marble_01). The lighting environment uses [White Home Studio](https://polyhaven.com/a/white_home_studio).
+
+## Try augmented reality
+
+Choose **View in AR** from a layout or room. The mobile link opens the furnished cutaway at 1:20 scale in [Apple Quick Look](https://webkit.org/blog/8421/viewing-augmented-reality-assets-in-safari-for-ios/) or [Google Scene Viewer](https://developers.google.com/ar/develop/scene-viewer). The native viewer handles camera permission. On a computer the preview generates a QR code for the selected apartment locally with qrcode-generator 2.0.4 (MIT). The website does not preload the AR models.
+
+For a phone preview, start the server with `PHONE_HOST=192.168.1.25 node tests/serve.mjs`, substituting the computer’s own private IPv4 address. This serves the public site files on that interface and loopback, disables analytics and uses the network address in QR codes. Connect the phone to the same network. For release testing, check placement and scaling on physical iOS and Android devices at an HTTPS preview URL. A native viewer may block a local HTTP model download.
+
+Regenerate the 12 pairs of GLB and USDZ files after changes to furnishings, materials or floor plans. Run `node tests/render-ar.mjs` on macOS with Chrome, the test dependencies and the USD command line tools (`usdcat`, `usdzip` and `usdchecker`). The export validates each model with the Khronos glTF validator and the ARKit USD checker. Pass a layout code such as `C-accessible` to rebuild just that layout in both orientations.
+
 ## Check a change
 
 Use Node 22 or newer and Google Chrome. Run from the repository root.
@@ -11,7 +35,7 @@ npm ci --ignore-scripts --prefix tests
 npm test --prefix tests
 ```
 
-Tests replay local pages with the configured headers and block third-party requests. They check the sitemap, canonical URLs, internal links, assets, JSON-LD, visible numbers, keyboard order, narrow layouts, disabled scripts, 404 behavior, contact events and automated axe rules. Manually check photo contrast and keyboard focus with the production font as well.
+Tests replay local pages with the configured headers and block third-party requests. They check the sitemap, canonical URLs, internal links, assets, JSON-LD, visible numbers, font loading, keyboard order, narrow layouts, disabled scripts, 404 behavior, contact events and automated axe rules. With WebGL 2 available, they also exercise the tour, lighting controls, rotation and fallback after context loss. Manually check photo contrast and keyboard focus as well.
 
 Run the following against the Azure preview URL before merging routing changes and again against production. The script makes read-only requests. It checks actual Azure responses, including redirect targets and the missing-page status.
 
