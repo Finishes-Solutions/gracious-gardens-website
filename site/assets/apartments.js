@@ -1,10 +1,11 @@
-import { scan, relief } from './materials.js';
+import { filtering } from './quality.js';
+import { scan, relief } from './materials.js?v=2';
 // Architectural study of the Gracious Gardens units. The 1/4" enlarged
 // plans use 18 drawing points per foot. Keep the original drawing coordinates
 // so that each opening and offset can be checked against the sheets.
 // December's permit plans govern where the January furniture study differs.
 import * as THREE from './three.js';
-import { furnish } from './furniture.js';
+import { furnish } from './furniture.js?v=2';
 
 const M = .3048 / 18;
 const CUT = 1.05, HEIGHT = 2.74;
@@ -19,9 +20,18 @@ const light = new THREE.MeshBasicMaterial({color:0xfff9d9});
 const surfaces = new Map();
 function material(color) {
   if (color.isMaterial) return color;
-  if (!surfaces.has(color)) surfaces.set(color, new THREE.MeshStandardMaterial({
-    color, ...(color===0xece6da?relief('plaster',.12,3):{})
-  }));
+  if (!surfaces.has(color)) {
+    const mat=new THREE.MeshStandardMaterial({color});
+    if (color===0xece6da) {
+      const finish=scan('plaster',.48);
+      if (finish) {
+        mat.map=finish;
+        mat.color.multiplyScalar(1.57);
+      }
+      Object.assign(mat,relief('plaster',.18,finish ? .48 : 3));
+    }
+    surfaces.set(color,mat);
+  }
   return surfaces.get(color);
 }
 
@@ -83,7 +93,7 @@ function finish(type) {
   const map = new THREE.CanvasTexture(canvas);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = filtering;
   const surface = new THREE.MeshStandardMaterial({ map, roughness:.91, ...relief('linen',.52,3) });
   surfaces.set(type, surface);
   return surface;
@@ -97,7 +107,7 @@ export function buildApartment(code) {
   const Z = z => M * (z - (top + bottom) / 2);
   const group = new THREE.Group();
   group.name = 'Unit ' + code;
-  const rooms = [], colliders = [], footprint = [], fixtures = [], windows = [];
+  const rooms = [], colliders = [], footprint = [], fixtures = [], windows = [], taskLights = [];
   function layer(name) {
     const node = new THREE.Group();
     node.userData[name] = true;
@@ -151,11 +161,15 @@ export function buildApartment(code) {
   // A wall may contain several true openings. Separate groups cap both
   // halves so that section views never show inside an empty wall.
   function wall(vertical, line, start, end, thick, openings) {
-    function part(a,b,w,low,high,color,offset=0) {
+    function part(a,b,w,low,high,color,offset=0,layer=0) {
       if (b<=a || high<=low) return;
       const geo = vertical ? [line+offset,(a+b)/2,w,b-a] : [(a+b)/2,line+offset,b-a,w];
-      if (low < CUT) box(...geo,low,Math.min(CUT,high),color);
-      if (high > CUT) box(...geo,Math.max(CUT,low),high,color,upper);
+      // Raised mouldings, frames and door panels overlap their backing.
+      // Step the section by a millimetre per layer so two different finishes
+      // never fight for the same cap. Both halves still meet in the walk.
+      const cut=CUT+layer*.001;
+      if (low < cut) box(...geo,low,Math.min(cut,high),color);
+      if (high > cut) box(...geo,Math.max(cut,low),high,color,upper);
     }
     function full(a,b) {
       if (b<=a) return;
@@ -175,7 +189,7 @@ export function buildApartment(code) {
       const lintel = window ? 2.24 : 2.09;
       part(a,b,thick,lintel,HEIGHT,paint);
       part(a-3,b+3,thick+1.6,lintel-.04,lintel+.064,trim);
-      for (const edge of [a,b]) part(edge-1.7,edge+1.7,thick+2,window ? .69 : 0,lintel,trim);
+      for (const edge of [a,b]) part(edge-1.7,edge+1.7,thick+2,window ? .69 : 0,lintel,trim,0,1);
       if (window) {
         windows.push({x:X(vertical?line:(a+b)/2),z:Z(vertical?(a+b)/2:line)});
         part(a,b,thick,0,.69,paint);
@@ -183,7 +197,7 @@ export function buildApartment(code) {
         part(a-3,b+3,thick+5,.66,.72,trim);
         // Daylight glazing with operable sashes and a raised linen shade.
         if (!surfaces.has('daylight')) surfaces.set('daylight', new THREE.MeshStandardMaterial({
-          color: 0xc2dce2, roughness: .18, opacity: .14, transparent: true, depthWrite: false
+          color: 0xc2dce2, roughness: .1, opacity: .085, transparent: true, depthWrite: false
         }));
         part(a+1.7,b-1.7,1,.72,lintel-.04,surfaces.get('daylight'));
         part(a+1.7,b-1.7,4,1.43,1.475,trim);
@@ -202,9 +216,9 @@ export function buildApartment(code) {
           const edge = sign>0 ? a+2 : b-2;
           for (const i of [0,1]) {
             const u=edge+sign*(.3+i*2.65);
-            part(u-1.05,u+1.05,reach,.018,lintel-.05,trim,reach/2);
+            part(u-1.05,u+1.05,reach,.018,lintel-.05,trim,reach/2,2);
             part(u-1.16,u+1.16,reach-3,.129,.871,jamb,reach/2);
-            part(u-1.16,u+1.16,reach-3,1.036,1.93,jamb,reach/2);
+            part(u-1.16,u+1.16,reach-3,1.036,1.93,jamb,reach/2,3);
           }
           part(edge-2,edge+2,2,.94,.99,bronze,reach+1);
         }
@@ -218,10 +232,10 @@ export function buildApartment(code) {
         part(a+1.7,b-1.7,2.1,0,lintel-.04,entry ? 0x594630 : jamb);
         for (let i=0;i<count;i++) {
           const u = a+1.7+i*span, v = u+span;
-          part(u+.38,v-.38,2.6,.013,lintel-.05,face);
+          part(u+.38,v-.38,2.6,.013,lintel-.05,face,0,1);
           for (const [low,high] of [[.14,.87],[1.04,1.92]]) {
-            part(u+2.5,v-2.5,2.95,low,high,entry ? 0x684d37 : jamb);
-            part(u+3.2,v-3.2,3,low+.015,high-.015,face);
+            part(u+2.5,v-2.5,2.95,low,high,entry ? 0x684d37 : jamb,0,2);
+            part(u+3.2,v-3.2,3,low+.015,high-.015,face,0,3);
           }
           if (count===1 || i%2) part(u+1.3,u+4.5,10,.946,.984,bronze);
         }
@@ -266,6 +280,12 @@ export function buildApartment(code) {
     node.rotation.y += turns * Math.PI / 2;
     const mount = name === 'fan' ? ceiling : name === 'art' ? upper : group;
     mount.add(node);
+    // Lamps and the underside of the upper cabinets emit local warm light.
+    const counter = ['counter','sink','dishwasher'].includes(name) && options.uppers !== false;
+    if (counter || name === 'nightstand' || name === 'side') {
+      const shift = -d * M * (counter ? .14 : name === 'nightstand' ? .11 : 0);
+      taskLights.push({x:X(x)+shift*Math.sin(node.rotation.y),z:Z(z)+shift*Math.cos(node.rotation.y),counter});
+    }
     if (name === 'dining') {
       for (const dx of [-1,1]) for (const dz of [-1,1])
         collider(x+dx*26,z+dz*26,25,25,true);
@@ -380,7 +400,7 @@ export function buildApartment(code) {
     floor(124,227,332,439,'carpet');
     if (accessible) floor(188,439,332,line,'carpet');
     floor(332,227,380,334,'carpet');
-    floor(515,333,557,439,'carpet');
+    floor(515,334,557,439,'carpet');
     floor(557,227,764,439,'carpet');
     floor(380,227,557,334,'tile');
     floor(332,334,515,line,'tile');
@@ -470,7 +490,8 @@ export function buildApartment(code) {
     floor(accessible ? 255 : 233,279,486,315,'carpet');
     floor(128,279,accessible ? 255 : 233,341,'tile');
     floor(309,315,485,360,'carpet');
-    floor(485,219,691,464,'carpet');
+    floor(486,219,691,315,'carpet');
+    floor(485,315,691,464,'carpet');
     floor(309,360,485,464,'tile');
     floor(308,693,650,919,'carpet');
 
@@ -595,5 +616,5 @@ export function buildApartment(code) {
   const priority = ['Living room','Kitchen','Bedroom 1','Bath 1','Bedroom','Bathroom',
     'Bedroom 2','Bath 2','Bedroom 3','Hall bath','Terrace','Entry'];
   rooms.sort((a,b) => priority.indexOf(a.name) - priority.indexOf(b.name));
-  return { group, width, depth, rooms, colliders, footprint, fixtures, windows };
+  return { group, width, depth, rooms, colliders, footprint, fixtures, windows, taskLights };
 }

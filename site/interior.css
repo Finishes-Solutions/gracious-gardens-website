@@ -57,13 +57,38 @@
 .interior-pair h2 { font-size: clamp(2rem, 3.8vw, 3.5rem); }
 .interior-story p + p { margin-top: 1.2em; }
 .people { background: #e9ede4; }
+.team-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  margin-bottom: clamp(2rem, 3.3vw, 3.25rem);
+}
+.team-header h2 {
+  font-size: clamp(2rem, 3.8vw, 3.5rem);
+  scroll-margin-top: clamp(1.5rem, 3.3vw, 3.25rem);
+}
+.team-header .btn { flex: none; }
+.team-header .btn:hover { color: var(--paper); background: var(--green); }
 .people .team-grid {
-  margin-top: clamp(2rem, 4vw, 4rem);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(2rem, 4vw, 4rem) clamp(1rem, 2vw, 2rem);
+  column-gap: clamp(1rem, 2vw, 2rem);
+  row-gap: clamp(2rem, 3.5vw, 3.5rem);
 }
-.people .member-photo { overflow: hidden; }
+/* Keep each row's roles aligned when a longer name wraps. */
+@supports (grid-template-rows: subgrid) {
+  .people .member {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+.people .member-photo {
+  overflow: hidden;
+  border-radius: clamp(1rem, 1.65vw, 1.625rem);
+}
 .people .member-photo img {
   width: 100%;
   height: auto;
@@ -71,16 +96,16 @@
   object-fit: cover;
 }
 .people .member-name {
-  margin-block: 1.2rem .3rem;
+  margin-block: clamp(.875rem, 1.25vw, 1.125rem) .35rem;
   font-size: clamp(1.2rem, 1.8vw, 1.75rem);
-  line-height: 1.1;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.people .member-name span { font-size: max(.75rem, .65em); white-space: nowrap; }
+.people .member-name span { font-size: max(.75rem, .62em); white-space: nowrap; letter-spacing: 0; }
 .people .member-role {
   color: var(--muted);
   line-height: 1.45;
-  text-wrap: pretty;
+  text-wrap: balance;
   font-size: clamp(.875rem, 1.15vw, 1rem);
 }
 
@@ -165,6 +190,12 @@
   .interior-pair h2 { font-size: clamp(2.125rem, 8vw, 3.5rem); }
   .policy-intro nav { flex-direction: row; flex-wrap: wrap; column-gap: 1.25rem; }
   .policy-intro nav a { text-decoration: underline; border: none; }
+}
+@media (max-width: 680px) {
+  .team-header { flex-direction: column; align-items: flex-start; }
+  .team-header h2 { font-size: clamp(2.125rem, 8vw, 3rem); }
+  .team-header em { display: block; }
+  .team-header .btn { min-height: 2.875rem; padding: .7rem 1.15rem; font-size: .9375rem; }
 }
 @media (max-width: 480px) {
   .policy dl { grid-template-columns: 1fr; gap: 0; }

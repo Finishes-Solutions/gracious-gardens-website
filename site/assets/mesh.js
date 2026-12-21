@@ -10,7 +10,7 @@ export function makeMesh(...builders) {
   function face(color, material, a, b, c, d) {
     const normal = unit(cross(subtract(b, a), subtract(c, a)));
     // Foliage optionally carries texture coordinates instead of a uniform colour.
-    const add = p => vertices.push(p[0], p[1], p[2], ...normal, p[3] ?? color[0], p[4] ?? color[1], p[5] ?? color[2], material);
+    const add = p => vertices.push(p[0], p[1], p[2], ...(p[6] || normal), p[3] ?? color[0], p[4] ?? color[1], p[5] ?? color[2], material);
     add(a);
     add(b);
     add(c);
@@ -40,6 +40,11 @@ export function makeMesh(...builders) {
     beam(color, [x, y - h / 2, z], [x, y + h / 2, z], w, d, material);
   }
 
-  for (const build of builders) build({ box, beam, face, random, scale });
-  return new Float32Array(vertices);
+  const parts = [];
+  for (const build of builders) {
+    const start = vertices.length / 10;
+    build({ box, beam, face, random, scale });
+    parts.push({start, count:vertices.length / 10 - start});
+  }
+  return {vertices:new Float32Array(vertices), parts};
 }

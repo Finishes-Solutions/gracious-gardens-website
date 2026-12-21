@@ -113,7 +113,8 @@ def Xform "Apartment" {
 
 const browser=await chromium.launch({channel:'chrome'});
 try {
-  const page=await browser.newPage();
+  // The mobile texture atlas uses the compact material set.
+  const page=await browser.newPage({hasTouch:true});
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/') return route.fulfill({contentType:'text/html',body:'<!doctype html><body>'});

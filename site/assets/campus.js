@@ -2,6 +2,7 @@
 // Plan coordinates stay in points below. Local +X is right, +Z is down the sheet.
 // Heights are metres relative to the ground floor. Landscaping and cars are staging.
 import * as THREE from './three.js';
+import { detailed, filtering, loadMap } from './quality.js';
 
 const scale = 160 * .3048 / 146.64;
 const X = x => (x - 790) * scale;
@@ -105,9 +106,21 @@ function grain(random) {
   return tex;
 }
 
-// A narrow leaf fringe breaks up the outline of the solid branching canopy.
-// Alpha-tested rather than sorted, so that overlaps work from every angle.
-function leafSpray(random) {
+// Each crown is assembled from several tilted sprays. The lower branches
+// are shaded in the geometry so that the crowns keep their depth from above.
+function foliageTile(tile) {
+  const plane = new THREE.PlaneGeometry();
+  const uv = plane.attributes.uv;
+  for (let i=0; i<uv.count; i++) {
+    uv.setXY(i, (tile%4 + uv.getX(i))/4, (3 - Math.floor(tile/4) + uv.getY(i))/4);
+  }
+  plane.setAttribute('color',new THREE.Float32BufferAttribute([
+    1,1,1, 1,1,1, .44,.49,.36, .44,.49,.36
+  ],3));
+  return plane;
+}
+
+function leafSpray(random,update) {
   const width = 128, data = new Uint8Array(width * width * 4);
   for (let i = 0; i < data.length; i += 4) data.set([179, 179, 179, 0], i);
   for (let j = 0; j < 27; j++) {
@@ -120,65 +133,120 @@ function leafSpray(random) {
       const y = Math.round(64 + Math.sin(a) * r + Math.sin(b) * d);
       const t = Math.round(110 + .66 * y + random() * 61);
       const n = (x + y * width) * 4;
-      data.set([t,t,t,255, t,t,t,255], n);
-      data.set([t,t,t,255, t,t,t,255], n - width * 4);
+      const pair=[t*.12,t*.19,t*.05,255,t*.12,t*.19,t*.05,255];
+      data.set(pair,n);
+      data.set(pair,n-width*4);
     }
   }
   const tex = new THREE.DataTexture(data, width, width);
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.repeat.set(4,4);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
-  return new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: .33 });
+  const material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,
+    vertexColors:true,alphaTest:.06,alphaToCoverage:true});
+  // Reuse the exterior tour's atlas; keep the procedural fallback if offline.
+  if(typeof Image!=='undefined') loadMap(detailed?'woodland-hd':'woodland').then(image=>{
+    if(!image) return;
+    const map=new THREE.Texture(image);
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.anisotropy=filtering;
+    map.needsUpdate=true;
+    material.map=map;
+    material.needsUpdate=true;
+    tex.dispose();
+    update();
+  });
+  return material;
 }
 
-// Shared low-poly shells. The waist and roof are drawn from cross sections
-// so mirrors, windscreens, and pillars remain on the body through a full orbit.
+// Instanced site-scale vehicles. Share vertices between adjacent cross
+// sections for continuous highlights over the fenders and the roof.
 function vehicle(wagon) {
-  const shell = [], glazing = [];
+  const shell = [], glazing = [], trim = [];
   function quad(buffer, a, b, c, d) {
-    buffer.push(...a, ...b, ...c, ...a, ...c, ...d);
+    buffer.push(a,b,c,a,c,d);
   }
+  const lift=wagon ? .093 : 0;
+  const belt=z=>.928+lift-.033*z-.124*Math.max(0,z-1.29)**2;
+  const sections=[-2.26,-2.205,-2.09,-1.92];
+  for(const axle of [-1.31,1.31]) {
+    sections.push(axle-.395);
+    for(let i=0;i<=8;i++) sections.push(axle-.366*Math.cos(i*Math.PI/8));
+    sections.push(axle+.395);
+    if(axle<0) sections.push(-.61,.62);
+  }
+  sections.push(1.92,2.09,2.205,2.26);
   for (const side of [-1, 1]) {
     let last;
-    for (const [z, w, h] of [[-2.26,.73,.85],[-2.16,.86,.91],[-1.87,.907,.93],
-      [.93,.91,.93],[1.85,.898,.86],[2.16,.856,.785],[2.26,.73,.734]]) {
-      const row = [[side * (w - .06),.225,z],[side*w,.38,z],[side*w,h - .08,z],
-        [side * (w - .097),h,z],[0,h + .026,z]];
-      if (last) for (let i = 0; i < 4; i++) quad(shell, last[i],last[i+1],row[i+1],row[i]);
-      if (Math.abs(z) === 2.26) {
-        for (let i = 0; i < 3; i++) {
-          quad(shell,[0,row[i][1],z],row[i],row[i+1],[0,row[i+1][1],z]);
-        }
-        shell.push(...row[3], ...row[4], 0,h,z);
+    for (const z of sections) {
+      const w=.922-.218*Math.max(0,(Math.abs(z)-1.71)/.55)**3;
+      const h=belt(z), arch=Math.abs(z)-1.31;
+      const low=Math.abs(arch)>.367 ? .19+lift*.42 : .325+Math.sqrt(Math.max(0,.366**2-arch**2));
+      const row=[[side*(w-.029),low,z],[side*w,low+.038,z],[side*w,h-.121,z],
+        [side*(w-.02),h-.046,z],[side*(w-.09),h,z],[0,h+.034,z]];
+      if(last) for(let i=0;i<5;i++) quad(shell,last[i],last[i+1],row[i+1],row[i]);
+      if(Math.abs(z)===2.26) {
+        for(let i=0;i<4;i++) quad(shell,[0,row[i][1],z],[...row[i]],[...row[i+1]],[0,row[i+1][1],z]);
+        shell.push([...row[4]],[...row[5]],[0,h,z]);
       }
-      last = row;
+      last=row;
     }
-    last = null;
-    const h = wagon ? 1.64 : 1.43;
-    const rear = wagon ? -1.76 : -.89;
-    for (const [z, top, pillar] of [[wagon?-2.07:-1.63,.963,0], [rear,h-.075,0],
-      [rear+.097,h-.043,1],[-.28,h,0],[-.20,h,1],[.394,h-.059,0],[.46,h-.092,1],[1.24,.935,0]]) {
-      const w = .805 - (top-.92)*.29;
-      const row = [[side*.813,.881,z], [side*w,top-.039,z], [side*(w-.059),top,z], [0,top+.031,z]];
-      if (last) {
-        quad(pillar ? shell : glazing,last[0],last[1],row[1],row[0]);
+    last=null;
+    const h=wagon?1.675:1.454, back=wagon?-2.07:-1.71;
+    // Roof and belt stations differ so the pillars follow the sloping glass.
+    for(const [roof,waist,top,sidePanel=glazing,glass] of [
+      [back,back,belt(back)+.043],
+      [wagon?-1.84:-1.31,back+.16,h-.193,shell,true],
+      [wagon?-1.65:-1.02,back+.29,h-.061,shell,true],
+      [wagon?-1.44:-.89,back+.46,h-.033,shell],
+      [-.355,-.33,h],[-.262,-.22,h-.003,trim],
+      [.311,.621,h-.049],[.449,.784,h-.107,shell],
+      [.91,1.02,h-(wagon ? .349 : .241),shell,true],[1.31,1.31,belt(1.31)+.041,shell,true]
+    ]) {
+      const w=.818-(top-.9-lift)*.26;
+      const row=[[side*.83,belt(waist)-.011,waist],[side*w,top-.04,roof],
+        [side*(w-.052),top,roof],[0,top+.047,roof]];
+      if(last) {
+        quad(sidePanel,last[0],last[1],row[1],row[0]);
         quad(shell,last[1],last[2],row[2],row[1]);
-        quad(z===rear || z===1.24 ? glazing : shell,last[2],last[3],row[3],row[2]);
+        quad(glass?glazing:shell,last[2],last[3],row[3],row[2]);
       }
-      last = row;
+      last=row;
     }
   }
   function geometry(buffer) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(buffer,3));
+    const g=new THREE.BufferGeometry(), points=[...new Set(buffer)];
+    const indices=new Map(points.map((p,i)=>[p,i]));
+    g.setAttribute('position',new THREE.Float32BufferAttribute(points.flat(),3));
+    g.setIndex(buffer.map(p=>indices.get(p)));
     g.computeVertexNormals();
+    if(buffer===glazing) {
+      const tones=points.flatMap(([,y])=>new THREE.Color(0x202c34)
+        .lerp(new THREE.Color(0x647d8d),THREE.MathUtils.smoothstep(y,.95+lift,1.56+lift)).toArray());
+      g.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+    }
     return g;
   }
-  return [geometry(shell), geometry(glazing)];
+  return [geometry(shell),geometry(glazing),geometry(trim)];
 }
 
-export function buildCampus() {
+function alloyWheel() {
+  const rim=new THREE.Shape();
+  for(let i=0;i<6;i++) {
+    for(const [angle,radius] of [[-.08,.177],[.08,.177],[.3,.061],[.74,.061]]) {
+      const a=i*Math.PI/3+angle;
+      const x=radius*Math.sin(a), y=radius*Math.cos(a);
+      if(!i && angle<0) rim.moveTo(x,y);
+      else rim.lineTo(x,y);
+    }
+  }
+  return new THREE.ShapeGeometry(rim).rotateY(Math.PI/2);
+}
+
+export function buildCampus(finishes={},update=()=>{}) {
   const result = new THREE.Group();
   result.name = 'Apartment grounds';
   let seed = 832;
@@ -186,7 +254,7 @@ export function buildCampus() {
   const range = (lo, hi) => lo + random() * (hi - lo);
   const pick = array => array[Math.floor(random() * array.length)];
   const half = Math.PI / 2;
-  const turf = 0x9bad70, granite = 0x676765, cement = 0xe1dbcc;
+  const turf = 0x88a05d, granite = 0x676765, cement = 0xe1dbcc;
   const walk = 0xd1cabb, curb = 0xf0e7d2, soil = 0x755c45, trim = 0x353c3c;
 
   // Store one instance matrix and tint per repeated part, even for the
@@ -194,8 +262,8 @@ export function buildCampus() {
   const parts = new Map();
   const boxes = new THREE.BoxGeometry();
   const rods = new THREE.CylinderGeometry(.5, .5, 1, 5, 1, true);
-  const leaves = new THREE.IcosahedronGeometry(.5);
-  const fringe = new THREE.PlaneGeometry();
+  const limbs = new THREE.CylinderGeometry(.31,.59,1,detailed?7:5,1,true);
+  const plants = Array.from({length:8},(_,i)=>foliageTile(i+8));
   const disk = new THREE.CircleGeometry(.5, 12).rotateX(-half);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
@@ -212,17 +280,21 @@ export function buildCampus() {
     add(boxes, tint, x, y, z, w, h, d, yaw);
   }
 
-  const positions = [], colors = [], uv = [];
+  const positions = [], colors = [], uv = [], groups=[];
+  const road=0x585d62;
   function patch(shape, y, tint, depth = 0) {
     const geom = depth ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 })
       : new THREE.ShapeGeometry(shape, 8).toNonIndexed();
     const p = geom.getAttribute('position');
+    const finish=tint===turf?1:tint===road?2:0;
+    const repeat=finish===1?3.7:finish===2?3.15:12;
+    if (finish) groups.push([positions.length/3,p.count,finish]);
     color.set(tint);
     for (let i = 0; i < p.count; i++) {
       const x = X(p.getX(i)), z = Z(p.getY(i));
       positions.push(x, y - p.getZ(i), z);
       colors.push(color.r, color.g, color.b);
-      uv.push(x / 12, z / 12);
+      uv.push(x / repeat, z / repeat);
     }
     geom.dispose();
   }
@@ -237,12 +309,13 @@ export function buildCampus() {
   patch(plate, -.207, 0xb9a588, 2.153);
   patch(plate, -.195, turf);
 
-  function strip(a, b, low, high, tintA, tintB) {
+  function strip(a, b, low, high, tintA, tintB, grass=false) {
+    const start=positions.length/3;
     function point(p, y, tint) {
       color.set(tint);
       positions.push(X(p.x), y, Z(p.y));
       colors.push(color.r, color.g, color.b);
-      uv.push(X(p.x) / 16, Z(p.y) / 6);
+      uv.push(X(p.x) / (grass ? 3.7 : 16), Z(p.y) / (grass ? 3.7 : 6));
     }
     for (let i = 1; i < a.length; i++) {
       point(a[i - 1], low, tintA);
@@ -252,10 +325,11 @@ export function buildCampus() {
       point(a[i], low, tintA);
       point(a[i - 1], low, tintA);
     }
+    if(grass) groups.push([start,positions.length/3-start,1]);
   }
-  strip(bankLine(0), bankLine(9.2), -.195, -1.21, 0x99ad67, 0x8ba058);
-  strip(bankLine(9.2), bankLine(27.5), -1.21, -1.28, 0xa4b875, 0xaaba72);
-  strip(bankLine(27.5), bankLine(36.6), -1.28, -2.29, 0x899e54, 0xa0a873);
+  strip(bankLine(0), bankLine(9.2), -.195, -1.21, turf, 0x8ca25f,true);
+  strip(bankLine(9.2), bankLine(27.5), -1.21, -1.28, 0x8ca25f, 0x93a960,true);
+  strip(bankLine(27.5), bankLine(36.6), -1.28, -2.29, 0x93a960, 0x82904f,true);
   strip(bankLine(36.6), bankLine(37.4), -2.29, -2.30, 0xc7be9a, 0xd8d3ae);
   strip(bankLine(37.4), bankLine(41.4), -2.30, -2.30, 0x89b8a2, 0x639f9c);
   patch(new THREE.Shape(bankLine(41.4)), -2.30, 0x639f9c);
@@ -275,7 +349,7 @@ export function buildCampus() {
       path.holes.push(rounded(left, top + 4.6, right - left, z - 4.2 - top - 4.6, 4.5));
       path.holes.push(rounded(left, z + 4.2, right - left, bottom - z - 8.8, 4.5));
       for (const s of [-1, 1]) {
-        patch(rounded(x - 44.65, z + s * 34 - 5, 89.3, 10, 1), -.07, soil);
+        patch(rounded(x - 44.65, z + s * 34 - 5, 89.3, 10, 1), -.044, soil);
         patch(rounded(x + s * 46.3 - 2.7, z - 32, 5.4, 25, 2), -.065, soil);
         patch(rounded(x + s * 46.3 - 2.7, z + 7, 5.4, 25, 2), -.065, soil);
       }
@@ -299,7 +373,7 @@ export function buildCampus() {
   }
 
   const asphalt = drive();
-  patch(asphalt, -.146, 0x67696a);
+  patch(asphalt, -.146, road);
   const edge = asphalt.getPoints(6);
   for (let i = 0; i < edge.length - 1; i++) {
     const a = edge[i], b = edge[i + 1];
@@ -312,7 +386,31 @@ export function buildCampus() {
   base.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   base.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   base.computeVertexNormals();
-  const surface = new THREE.Mesh(base, new THREE.MeshLambertMaterial({ map: grain(random), vertexColors: true, side: THREE.DoubleSide }));
+  const material=new THREE.MeshLambertMaterial({ map:grain(random),vertexColors:true,side:THREE.DoubleSide });
+  finishes.turf=material.clone();
+  finishes.asphalt=material.clone();
+  // The scans are centred on 82% linear grey. Mix fine grain with a much
+  // broader, rotated sample of the same surface to break up repeating tiles.
+  if(detailed) for(const ground of [finishes.asphalt,finishes.turf]) {
+    const contrast=ground===finishes.asphalt ? '2.65' : '1.32';
+    ground.customProgramCacheKey=()=>contrast;
+    ground.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+        vec3 fine=texture2D(map,vMapUv).rgb-0.82;
+        vec2 across=mat2(0.16,0.12,-0.12,0.16)*vMapUv;
+        vec3 broad=texture2D(map,across).rgb-0.82;
+        diffuseColor.rgb*=clamp(0.82+${contrast}*fine+1.08*broad,0.38,1.08);`);
+    };
+  }
+  // The compact noise map is shared by the three surfaces until the scans load.
+  let start=0;
+  for (const [offset,count,index] of groups) {
+    if (offset>start) base.addGroup(start,offset-start,0);
+    base.addGroup(offset,count,index);
+    start=offset+count;
+  }
+  if (start<positions.length/3) base.addGroup(start,positions.length/3-start,0);
+  const surface = new THREE.Mesh(base,[material,finishes.turf,finishes.asphalt]);
   surface.name = 'Paving, sidewalks and lawns';
   surface.receiveShadow = true;
   result.add(surface);
@@ -330,34 +428,46 @@ export function buildCampus() {
     add(shade, 0xffffff, x, y, z, w, 1, d);
   }
 
-  // Two low-detail vehicle silhouettes for site-scale views, assembled
-  // from tapered body sections, glazing, lights, wheels and shadow pads.
-  const tires = new THREE.CylinderGeometry(.5, .5, 1, 8).rotateZ(half);
+  const tires = new THREE.CylinderGeometry(.5, .5, 1, detailed?16:10).rotateZ(half);
+  const rims = alloyWheel();
   const sedan = vehicle(false), crossover = vehicle(true);
-  const paint = [0xe5e4df, 0x486075, 0x484f51, 0xb4b2aa, 0xede8de, 0x953f3a, 0xd0c8b9, 0x344451, 0x889895];
+  const paint = [0xd7dbdc, 0x486075, 0x35383c, 0xacaeaf, 0xedece8, 0x8d3437, 0x6b655e, 0x273744, 0x788989];
   function car(x, z, angle) {
     const tint = pick(paint);
     const wagon = random() > .55, length = range(.92, 1.04);
-    const [shell, glass] = wagon ? crossover : sedan;
-    function part(shape, tint, u, y, v, width, height, depth) {
+    const lift = wagon ? .093 : 0;
+    const [shell, glass, pillar] = wagon ? crossover : sedan;
+    function part(shape, tint, u, y, v, width, height, depth, turn=0) {
       const sx = x + (u * Math.cos(angle) + v * length * Math.sin(angle)) / scale;
       const sz = z + (v * length * Math.cos(angle) - u * Math.sin(angle)) / scale;
-      add(shape, tint, sx, y - .146, sz, width, height, depth * length, angle);
+      add(shape, tint, sx, y - .146, sz, width, height, depth * length, angle+turn);
     }
     part(shade, 0xffffff, 0, .015, 0, 3.5, 1, 7.1);
     part(shell, tint, 0, 0, 0, 1, 1, 1);
-    part(glass, 0x354858, 0, 0, 0, 1, 1, 1);
+    part(glass, 0xffffff, 0, 0, 0, 1, 1, 1);
+    part(pillar,0x171d22,0,0,0,1,1,1);
+    part(boxes,0x171c20,0,.304+lift*.4,0,1.733,.19,4.06);
     for (const side of [-1, 1]) {
-      part(boxes, tint, side * .94, .996, .733, .262, .142, .198);
-      part(boxes, 0xe5e5da, side * .531, .662, 2.26, .386, .122, .026);
-      part(boxes, 0xb82d25, side * .502, .706, -2.26, .461, .137, .026);
+      part(boxes, tint, side * .941, .992+lift, .728, .252, .105, .14);
+      part(boxes, 0x1d272f, side * .917, .943+lift, .73, .222, .058, .119);
+      part(boxes, 0xe5ebec, side * .526, .626+lift, 2.26, .358, .087, .026);
+      part(boxes, 0xb12125, side * .502, .84+lift, -2.26, .421, .113, .026);
+      part(boxes, 0x24282b, side * .91, .213+lift*.42, 0, .035, .056, 1.805);
+      if(wagon) part(boxes,0x29333b,side*.525,1.707,-.593,.047,.044,1.49);
+      for(const v of [-.81,.06]) part(boxes,0xbcbebb,side*.928,.758+lift,v,.022,.037,.188);
       for (const v of [-1.31, 1.31]) {
-        part(tires, 0x262928, side * .82, .322, v, .24, .657, .657);
-        part(tires, 0xa09d94, side * .942, .322, v, .026, .393, .393);
+        part(tires, 0x1c1e20, side * .792, .323, v, .254, .657, .657);
+        part(tires, 0xbcc0c2, side * .918, .323, v, .018, .402, .402);
+        if(detailed) {
+          part(tires,0x363b3f,side*.929,.323,v,.01,.357,.357);
+          part(rims,0xbfc5c8,side*.937,.323,v,1,1,1,side<0?Math.PI:0);
+        }
       }
     }
-    part(boxes, 0x343639, 0, .531, 2.26, .808, .231, .026);
-    part(boxes, 0xf4efd9, 0, .568, -2.26, .36, .155, .032);
+    part(boxes, 0x1b2025, 0, .498+lift, 2.26, .793, .252, .028);
+    part(boxes, 0xc9ced1, 0, .632+lift, 2.266, .856, .026, .028);
+    part(boxes, 0x292b2f, 0, .284+lift*.42, -2.26, 1.29, .121, .028);
+    part(boxes, 0xf4efd9, 0, .68+lift, -2.26, .336, .153, .032);
   }
 
   const white = 0xf3efe5;
@@ -477,29 +587,48 @@ export function buildCampus() {
     bar(trim, 82, .366, z + 4.5, .07, .065, scale * 9);
   }
 
-  const shrubs = [0x557339, 0x7d9349, 0x82933f, 0x47682f, 0x759149];
-  const greens = [0x44613e, 0x506c3a, 0x80a351, 0x5f803c, 0x718d40, 0x3d6842];
-  const bark = 0x66543e;
+  const bark = 0x67594a;
+  const foliage = [0xe7f4d3,0xfff4b9,0xddeace,0xcfded4,0xedf1b3];
+  function spray(tile, tint, x, y, z, w, h, a, tilt, roll=0) {
+    add(plants[tile-8], tint, x, y, z, w, h, 1, a, tilt, roll);
+  }
   function tree(x, z, h) {
     const y = z > 901 && x > 197 && x < 1324 ? -1.231 : -.195;
     groundShade(x, z, y + .048, h * .94, h * .88);
-    add(rods, bark, x, y + h * .25, z, h * .046, h * .54, h * .046);
-    const c = color.set(pick(greens)).clone();
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.399;
-      const r = i === 6 ? 0 : range(.121, .21);
-      const w = range(.31, .53) * h;
-      const lift = y + h * (i === 6 ? .79 : range(.456, .676));
-      const dx = Math.cos(a) * h * r / scale;
-      const dz = Math.sin(a) * h * r / scale;
-      if (i < 3) add(rods, bark, x + dx / 2, lift - h * .13, z + dz / 2,
-        .08, h * .32, .08, -a, 0, -.63);
-      const tint = c.clone().multiplyScalar(range(.70, 1.18) * (i === 6 ? 1.21 : 1));
-      add(leaves, tint, x + dx, lift, z + dz, w, w * 1.22, w * .89, a, a * .45);
-      for (let k = 0; k < 3; k++) {
-        add(fringe, tint.clone().multiplyScalar(1.19), x + dx, lift + w * .05, z + dz,
-          w * 1.26, w * 1.38, 1, a + k * 2.094, -.39 - k * .43, a * .57);
+    const lean = range(-.036,.036)*h;
+    const twist = range(0,Math.PI*2);
+    const tone = new THREE.Color(pick(foliage));
+    const span = range(.83,1.21);
+    // Trunk and boughs are tapered solids; only the leaf clusters use the atlas.
+    add(limbs,bark,x+lean/(2*scale),y+h*.31,z,h*.041,h*.64,h*.041,0,0,-lean/(.62*h));
+    const count = detailed ? 10 : 7;
+    for(let i=0;i<count;i++) {
+      const fraction=i/(count-1);
+      const a=twist+i*2.4;
+      const r=h*(.29-.27*fraction)*span*range(.81,1.1);
+      const baseY=h*(.29+.29*fraction), rise=h*range(.19,.265);
+      const bx=x+lean*baseY/(h*.62*scale);
+      const dx=r*Math.sin(a)/scale, dz=r*Math.cos(a)/scale;
+      const w=h*range(.36,.52)*span, height=h*range(.32,.48);
+      const shade=tone.clone().multiplyScalar(range(.75,1.2)*(.87+.48*fraction));
+      add(limbs,bark,bx+dx*.5,y+baseY+rise*.5,z+dz*.5,h*.019,
+        Math.hypot(r,rise),h*.019,a,Math.atan2(r,rise));
+      const cx=bx+dx, cy=y+baseY+rise, cz=z+dz;
+      for(let k=0;k<3;k++) {
+        // One near-horizontal spray closes the top on the site plan.
+        const angle=a+k*2.094, offset=w*.11/scale;
+        spray(8+(i+k)%2,shade,cx+offset*Math.sin(angle),cy+(k===2?.1:0)*height,
+          cz+offset*Math.cos(angle),w,height,angle,k===2?-1.04:range(-.6,-.18),range(-.3,.3));
       }
+    }
+  }
+
+  function border(x,z,h,tile) {
+    const a=range(0,Math.PI);
+    const tint=new THREE.Color(pick(foliage)).multiplyScalar(range(.9,1.28));
+    for(let i=0;i<3;i++) {
+      spray(tile,tint,x,h*.328-.041,z,h*(tile<12?1.56:1.13),h,
+        a+i*2.094,range(-.82,-.36));
     }
   }
 
@@ -516,20 +645,32 @@ export function buildCampus() {
     tree(x, range(907, 917), range(3.1, 6.7));
     if (random() > .5) tree(x + 9, 919, range(2.6, 4.9));
   }
+  for(let x=205;x<1315;x+=range(13,37)) {
+    const count=Math.floor(range(4,12));
+    for(let j=0;j<count;j++) {
+      const z=range(928,930), h=range(.37,.92), angle=range(0,Math.PI);
+      const y=-1.28-(z-921.14)/9.1*1.01+h*.34;
+      for(const turn of [0,half]) spray(14+j%2,0xd6d399,x+j,y,z,h*1.5,h,angle+turn,-.45);
+    }
+  }
   for (const [x, z] of [[139, 834], [483, 833], [963, 833], [1456, 834], [550, 789], [895, 789]]) tree(x, z, 4.05);
   for (let i = 0; i < centers.length; i++) {
     const x = centers[i], z = row(i);
     for (const side of [-1, 1]) {
-      // Recessed central beds and narrow rows against the side elevations.
-      for (let j = -4; j <= 4; j++) {
-        const w = range(.76, 1.46);
-        add(leaves, pick(shrubs), x + j, .29, z + side * range(35, 37.5), w, range(.8, 1.29), w, j);
+      // Layer planting against the setbacks, leaving stair entrances clear.
+      groundShade(x,z+side*36,-.031,6.1,2.6);
+      for(let j=-5;j<=5;j++) {
+        border(x+j, z+side*range(34.5,36.7),range(.85,1.49),8+Math.abs(j)%2);
       }
       for (const end of [-1, 1]) {
-        for (let j = 0; j < 12; j++) {
-          const w = range(.85, 1.59);
-          add(leaves, pick(shrubs), x + side * range(45.5, 47.6), .26, z + end * (8 + j * 2),
-            w, range(.7, 1.23), w * 1.12, j);
+        groundShade(x+end*19,z+side*37,-.032,11.8,2.3);
+        for(let j=0;j<12;j++) {
+          const along=x+end*(7.5+j*2.12);
+          border(along,z+side*range(36.8,37.6),range(.62,1.1),j%3===1?9:11);
+          if(detailed || j%2===0) border(along+.53,z+side*38.7,range(.37,.63),
+            j%5===2?12:14+j%2);
+          if(j<6 || j>9) border(x+side*range(45.8,47.5),z+end*(8+j*2),
+            range(.75,1.23),j%3===0?10:8);
         }
       }
       const outside = x + side * 50;
@@ -557,17 +698,22 @@ export function buildCampus() {
   shadow.magFilter = THREE.LinearFilter;
   shadow.needsUpdate = true;
   const contact = new THREE.MeshBasicMaterial({ map: shadow, color: 0x252d1e, transparent: true, depthWrite: false });
+  const leaves = leafSpray(random,update);
   const matte = new THREE.MeshLambertMaterial();
-  const glossy = new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, shininess: 26, specular: 0x41484a });
+  const glossy = new THREE.MeshPhongMaterial({ side: THREE.DoubleSide, shininess: 34, specular: 0x697579 });
+  const windows = new THREE.MeshPhongMaterial({side:THREE.DoubleSide,vertexColors:true,shininess:34,specular:0x394553});
   for (const [geometry, instances] of parts) {
-    const material = geometry === shade ? contact : geometry === fringe ? leafSpray(random)
-      : sedan.includes(geometry) || crossover.includes(geometry) ? glossy : matte;
+    const material = geometry === shade ? contact : plants.includes(geometry) ? leaves
+      : geometry===sedan[0] || geometry===crossover[0] ? glossy
+      : geometry===sedan[2] || geometry===crossover[2] ? glossy
+      : geometry===sedan[1] || geometry===crossover[1] ? windows : matte;
     const mesh = new THREE.InstancedMesh(geometry, material, instances.length);
     instances.forEach(([matrix, tint], i) => {
       mesh.setMatrixAt(i, matrix);
       mesh.setColorAt(i, tint);
     });
-    mesh.castShadow = mesh.receiveShadow = geometry !== shade && geometry !== fringe;
+    mesh.castShadow = geometry !== shade;
+    mesh.receiveShadow = geometry !== shade && material !== leaves;
     result.add(mesh);
   }
   return result;

@@ -1,16 +1,21 @@
-import { environment, lightField, indoorBounce, relief } from './materials.js';
+import { desktop, renderSize, detailed, outdoorMaps, filtering } from './quality.js';
+import { environment, lightField, indoorBounce, relief, scan } from './materials.js?v=2';
 import { walkingControls } from './walk.js';
-import { interiorLight } from './interior-light.js';
+import { interiorLight } from './interior-light.js?v=3';
 import { woodlandSheet } from './landscape.js?v=4';
 import * as T from './three.js';
-import { buildApartment } from './apartments.js';
-import { buildCampus, parcels } from './campus.js';
+import { buildApartment } from './apartments.js?v=2';
+import { buildCampus, parcels } from './campus.js?v=2';
 import { buildResidence, circulation } from './residences.js';
 import { floorUnits } from './housing.js';
 
 const clamp = T.MathUtils.clamp;
 const pi = Math.PI;
 const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
+// The wings reach the outer corners. Only the narrow landing extends
+// beyond them, so the wings' diagonal bounds a complete turn.
+export const floorDiameter = Math.hypot(29.4,25.5);
+const stackPitchLimit = .65;
 
 // The same six apartments recur throughout the drawings. Combine static
 // furniture by finish, then reuse the baked geometry for mirrored units.
@@ -34,11 +39,13 @@ function batch(root) {
     chunk.size += geo.attributes.position.count;
     chunk.indices += geo.index?.count || geo.attributes.position.count;
   });
-  const point = v(), normal = new T.Matrix3();
+  const point = v(), direction = v(), normal = new T.Matrix3();
   for (const { top,mat,objects,size,indices } of chunks.values()) {
     const pos = new Float32Array(size*3), normals = new Float32Array(size*3);
     const uv = new Float32Array(size*2), rgb = new Float32Array(size*3);
     const faces = size>65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+    const tile = mat.map?.name==='backsplash';
+    const continuous = tile || mat.map?.name==='plaster' || mat.map?.name==='marble';
     let cursor=0, j=0;
     for (const node of objects) {
       const { attributes, index } = node.geometry;
@@ -52,8 +59,18 @@ function batch(root) {
       }
       for (let i=0;i<attributes.position.count;i++,cursor++) {
         point.fromBufferAttribute(attributes.position,i).applyMatrix4(matrix).toArray(pos,cursor*3);
-        if (attributes.normal) point.fromBufferAttribute(attributes.normal,i).applyNormalMatrix(normal).toArray(normals,cursor*3);
-        if (attributes.uv) {
+        if (attributes.normal) direction.fromBufferAttribute(attributes.normal,i).applyNormalMatrix(normal).toArray(normals,cursor*3);
+        if (continuous) {
+          // One metre-based projection across the pieces of a counter or
+          // wall keeps veins and plaster grain aligned through each joint.
+          uv[cursor*2]=Math.abs(direction.x)>.7 ? point.z : point.x;
+          uv[cursor*2+1]=Math.abs(direction.y)>.7 ? -point.z : point.y;
+          if (tile) {
+            // Maintain a single grout grid across the range and sink runs.
+            uv[cursor*2]/=.8;
+            uv[cursor*2+1]=(point.y-.91)/.8;
+          }
+        } else if (attributes.uv) {
           uv[cursor*2]=attributes.uv.getX(i);
           uv[cursor*2+1]=attributes.uv.getY(i);
         }
@@ -79,6 +96,14 @@ function batch(root) {
 function apartmentEnvironment() {
   // Soft daylight and a tree line beyond the windows. No view is marketed
   // as the actual outlook of a particular apartment.
+  const view=scan('outlook');
+  if(view) {
+    const dome=new T.Mesh(new T.SphereGeometry(48,64,32),new T.MeshBasicMaterial({
+      map:view,side:T.BackSide,color:new T.Color(1.9,2.2,2.8)
+    }));
+    dome.rotation.y=-1.83;
+    return dome;
+  }
   const atlas = document.createElement('canvas');
   atlas.width=4096; atlas.height=1024;
   const ctx=atlas.getContext('2d');
@@ -88,11 +113,12 @@ function apartmentEnvironment() {
   let seed=163;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
   const forest=woodlandSheet();
+  const cell=forest.width/8;
   for(let row=0;row<3;row++) {
     ctx.globalAlpha=.32+.26*row;
     for(let i=0;i<148;i++) {
       const x=rand()*4096, h=60+row*31+rand()*154+28*Math.sin(x*.024);
-      ctx.drawImage(forest,128*Math.floor(rand()*8),0,128,256,x-h/4,565-h+row*17,h*.5,h);
+      ctx.drawImage(forest,cell*Math.floor(rand()*8),0,cell,forest.height,x-h/4,565-h+row*17,h*.5,h);
     }
   }
   ctx.globalAlpha=1;
@@ -117,7 +143,7 @@ function getApartment(code) {
   return unitCache.get(code);
 }
 
-function getFloor(units) {
+export function getFloor(units) {
   const key=units.map(unit=>unit.code).join('.') + units[0].level;
   if (!floorCache.has(key)) {
     const group = batch(circulation(units[0].level));
@@ -135,9 +161,36 @@ function getFloor(units) {
   return floorCache.get(key);
 }
 
-function campus() {
-  const model=buildCampus();
-  const residence=buildResidence();
+function campus(update) {
+  const finishes={};
+  const model=buildCampus(finishes,update);
+  const residence=buildResidence(finishes);
+  // Keep a usable first frame while the larger desktop maps decode.
+  if (detailed) outdoorMaps().then(images=>{
+    for (const [name,material] of Object.entries(finishes)) {
+      if (!images[name]) continue;
+      function texture(image) {
+        const t=new T.Texture(image);
+        t.wrapS=t.wrapT=T.RepeatWrapping;
+        t.anisotropy=filtering;
+        t.needsUpdate=true;
+        return t;
+      }
+      if (name==='roof') {
+        material.map.dispose();
+        material.color.set(0x817770);
+      } else if (name==='plaster' || name==='brick') {
+        material.color.multiplyScalar(255/210);
+      }
+      material.map=texture(images[name]);
+      if (images[name+'-normal']) {
+        material.normalMap=texture(images[name+'-normal']);
+        material.normalScale.setScalar(name==='roof' ? .46 : .62);
+      }
+      material.needsUpdate=true;
+    }
+    update();
+  });
   for (const {id,x,z,rotation} of parcels) {
     const building=residence.clone();
     building.rotation.y=rotation;
@@ -161,15 +214,17 @@ export function createWorld(stage, onSelect, onLoss) {
   const scene=new T.Scene();
   const litView=interiorLight(renderer);
   const studio=environment();
-  const orbitCamera = new T.OrthographicCamera(-1,1,1,-1,.1,1550);
+  const orbitCamera = new T.OrthographicCamera();
+  let orbitDistance;
   const walkCamera = new T.PerspectiveCamera(72,1,.035,130);
   walkCamera.rotation.order='YXZ';
   const hemisphere=new T.HemisphereLight(0xfffcf4,0xe9e4de,1.8);
   const sun=new T.DirectionalLight(0xffefdc,2.04);
   sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);
+  const shadowSize=Math.min(desktop ? 4096 : 2048,renderer.capabilities.maxTextureSize);
+  sun.shadow.mapSize.set(shadowSize,shadowSize);
   sun.shadow.bias=-.00015;
-  sun.shadow.normalBias=.014;
+  sun.shadow.normalBias=desktop ? .007 : .014;
   scene.add(hemisphere,sun,sun.target);
   const base=new T.Mesh(new T.PlaneGeometry(1600,1600),
     new T.ShadowMaterial({opacity:.145,color:0x29342b}));
@@ -181,12 +236,12 @@ export function createWorld(stage, onSelect, onLoss) {
   ceiling.rotation.x=pi/2;
   ceiling.position.y=2.745;
   const outdoors=apartmentEnvironment();
-  const fill=new T.PointLight(0xffedcf,.72,4,1.65);
+  const fill=new T.PointLight(0xffedcf,.38,4,1.65);
   scene.add(base,ceiling,outdoors,fill);
   let state, object, neighborhood, unit, frame=0, last=0, active=false, walk=false;
   let handedness=1, liftStarted=0;
   const siteAngle=()=> height>width*1.38 ? 1.49 : width<500 ? Math.atan(height/width) : .47;
-  let yaw=0, pitch=0, width=1, height=1, labels=[], home, current, goal;
+  let yaw=0, pitch=0, width=1, height=1, frameSpan=1, labels=[], home, current, goal;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const fingers=new Map(), ray=new T.Raycaster();
   const walker=walkingControls(update);
@@ -202,8 +257,8 @@ export function createWorld(stage, onSelect, onLoss) {
   function resize() {
     width=Math.max(1,stage.clientWidth); height=Math.max(1,stage.clientHeight);
     if(!active) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,2100/width,1600/height));
-    renderer.setSize(width,height,false);
+    const [w,h]=renderSize(width,height,renderer.capabilities.maxTextureSize);
+    if (w!==canvas.width || h!==canvas.height) renderer.setSize(w,h,false);
     walkCamera.aspect=width/height;
     walkCamera.fov=width<height?82:70;
     walkCamera.updateProjectionMatrix();
@@ -213,6 +268,7 @@ export function createWorld(stage, onSelect, onLoss) {
         goal={...home}; current={...home};
       }
     }
+    if(!walk) frameSpan=frameHeight();
     update();
   }
   new ResizeObserver(resize).observe(stage);
@@ -224,7 +280,7 @@ export function createWorld(stage, onSelect, onLoss) {
     yaw=Math.atan2((r.x-r.lookX)*handedness,r.z-r.lookZ); pitch=r.pitch ?? -.16;
     update();
   }
-  function show(next) {
+  function show(next, {still=false}={}) {
     const prev=state;
     width=stage.clientWidth; height=stage.clientHeight;
     state=next;
@@ -239,14 +295,14 @@ export function createWorld(stage, onSelect, onLoss) {
     let positions=[];
     liftStarted=0;
     if (state.mode==='site') {
-      neighborhood ||= campus();
+      neighborhood ||= campus(update);
       object=neighborhood;
       lightRadius=260;
       span=[483,100];
       home={yaw:siteAngle(),pitch:.91,x:3.5,y:1,z:-22.5,zoom:1};
       positions=parcels.map(p=>[p.id,p.x,13,p.z]);
     } else if(state.mode==='exterior') {
-      neighborhood ||= campus();
+      neighborhood ||= campus(update);
       object=neighborhood;
       const parcel=parcels.find(p=>p.id===state.building);
       span=[40,29];
@@ -286,15 +342,14 @@ export function createWorld(stage, onSelect, onLoss) {
         pitch:.967,x:c?.45*handedness:0,y:.57,z:0,zoom:1};
       if(walk) { walker.enter(unit,handedness); centerRoom(state.room || 0); }
     }
-    // A conservative rectangle fit protects corners when the model rotates.
     home.span=span;
+    home.still=still;
     goal={...home};
     current={...home};
     if (!motion.matches && !walk) {
       current.yaw -= .17;
       current.pitch += state.mode==='building' ? .025 : .14;
       if(state.mode==='floor' && prev?.mode==='building') current.pitch=.46;
-      current.zoom = prev?.mode==='floor' && state.mode==='floor' ? .95 : .82;
     }
     for (const [id,x,y,z] of positions) {
       const pin=document.createElement('button');
@@ -306,12 +361,17 @@ export function createWorld(stage, onSelect, onLoss) {
       labels.push({pin,position:v(x,y,z)});
     }
     const site=state.mode==='site'||state.mode==='exterior';
+    // Reserve the full neighbourhood depth only for outdoor views. A tight
+    // fixed range resolves millimetre-scale floor layers during an orbit.
+    orbitDistance=site ? 610 : state.mode==='unit' ? 24 : 60;
+    orbitCamera.near=1;
+    orbitCamera.far=orbitDistance*2;
     ceiling.visible=outdoors.visible=fill.visible=walk;
     base.visible=!walk && state.mode!=='building'; base.position.y=site?-3.235:state.mode==='floor'?-.95:-.21;
     scene.environment=site?null:studio;
-    scene.environmentIntensity=walk?.65:.32;
-    hemisphere.intensity=walk ? .79 : site?1.52:1.08;
-    sun.intensity=walk ? 2.9 : site ? 2.22 : 1.82;
+    scene.environmentIntensity=walk?.52:.32;
+    hemisphere.intensity=walk ? .52 : site?1.52:1.08;
+    sun.intensity=walk ? 4.5 : site ? 2.22 : 1.82;
     sun.target.position.set(home.x,0,home.z);
     // Follow the side with the main windows even in a mirrored apartment.
     if(walk) sun.position.set(handedness*(state.unit.letter==='C'?1:-1),.68,-.41);
@@ -329,10 +389,43 @@ export function createWorld(stage, onSelect, onLoss) {
 
   // The exported plan is a square orthographic view with 7.5% padding.
   function mapSpan() { return Math.max(home.span[0],home.span[1]+.0023)*1.075; }
+  // Fit the orbit once per viewport. Never derive the scale from the
+  // current heading or tilt, including while the entry motion is playing.
+  function frameHeight() {
+    if (home.still && state.mode==='unit') return mapSpan();
+    const [w,d]=home.span;
+    const aspect=height/width;
+    if (state.mode==='site' || home.still) {
+      // Fit the long site to its initial bearing. Static fallback images
+      // can also fill their frame without reserving room to rotate.
+      const site=state.mode==='site';
+      const tall=site?16:state.mode==='building'?32:2.3;
+      const c=Math.abs(Math.cos(home.yaw)), s=Math.abs(Math.sin(home.yaw));
+      return (site?1.1:1.075)*Math.max((w*c+d*s)*aspect,(w*s+d*c)*Math.sin(home.pitch)+tall*Math.cos(home.pitch));
+    }
+    if (state.mode==='exterior') {
+      const diameter=Math.hypot(w,d);
+      return 1.075*Math.max(diameter*aspect,diameter*Math.sin(home.pitch)+14*Math.cos(home.pitch));
+    }
+    if (state.mode==='building') {
+      const tall=floorDiameter*Math.sin(stackPitchLimit)+32*Math.cos(stackPitchLimit);
+      return 1.04*Math.max(floorDiameter*aspect,tall);
+    }
+    const diameter=state.mode==='floor' ? floorDiameter : Math.hypot(w,d);
+    return 1.035*Math.max(diameter*aspect,Math.hypot(diameter,2.3));
+  }
+  function walkTo(target) {
+    const moved=target && walker.aim(walkCamera.position,target,motion.matches);
+    const hint=stage.querySelector('.apt-tools > span');
+    if(hint) {
+      hint.hidden=!!moved || !!walker.target;
+      if(!hint.hidden) hint.textContent='Choose open floor · Drag to look around';
+    }
+  }
   function walkToMap(x,z) {
     if (!walk || !active) return;
     const edge=mapSpan();
-    walker.aim(walkCamera.position,{x:home.x+(x-.5)*edge,z:home.z+(z-.5)*edge},motion.matches);
+    walkTo({x:home.x+(x-.5)*edge,z:home.z+(z-.5)*edge});
   }
   function paint(time) {
     frame=0;
@@ -367,12 +460,7 @@ export function createWorld(stage, onSelect, onLoss) {
     }
     const {yaw:a,pitch:b,zoom,x,z,y}=current;
     const sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b);
-    const [w,d]=home.span;
     const site=state.mode==='site';
-    const padding=site?1.10:1.075;
-    const roomW=(w*Math.abs(ca)+d*Math.abs(sa));
-    const modelHeight=site?16:state.mode==='building'?32:state.mode==='exterior'?14:2.3;
-    const roomH=(w*Math.abs(sa)+d*Math.abs(ca))*sb+modelHeight*cb;
     if (liftStarted) {
       const t=clamp((time-liftStarted)/870,0,1);
       const spacing=15-11.8*(1-t)**3;
@@ -381,10 +469,10 @@ export function createWorld(stage, onSelect, onLoss) {
       });
       if(t<1) update(); else liftStarted=0;
     }
-    const size=Math.max(roomW*height/width,roomH)*padding/zoom;
+    const size=frameSpan/zoom;
     const halfX=size*width/height/2;
     Object.assign(orbitCamera,{left:-halfX,right:halfX,bottom:-size/2,top:size/2});
-    orbitCamera.position.set(x+sa*cb*610,y+sb*610,z+ca*cb*610);
+    orbitCamera.position.set(x+sa*cb*orbitDistance,y+sb*orbitDistance,z+ca*cb*orbitDistance);
     orbitCamera.lookAt(x,y,z); orbitCamera.updateProjectionMatrix();
     if (state.mode==='unit') litView(scene,orbitCamera);
     else renderer.render(scene,orbitCamera);
@@ -411,8 +499,8 @@ export function createWorld(stage, onSelect, onLoss) {
     }
   }
 
-  function pan(dx,dy) {
-    const f=orbitCamera.top*2/height, a=goal.yaw;
+  function pan(dx,dy,magnification=goal.zoom) {
+    const f=frameSpan/magnification/height, a=goal.yaw;
     const side=-dx*f, forward=-dy*f/Math.sin(goal.pitch);
     const [w,d]=home.span;
     goal.x=clamp(goal.x+Math.cos(a)*side+Math.sin(a)*forward,home.x-w*.58,home.x+w*.58);
@@ -422,7 +510,7 @@ export function createWorld(stage, onSelect, onLoss) {
   function zoom(factor,x=0,y=0) {
     const before=goal.zoom;
     goal.zoom=clamp(before*factor,.72,state.mode==='site'?12:3.8);
-    pan(x*(before/goal.zoom-1),y*(before/goal.zoom-1));
+    pan(x*(before/goal.zoom-1),y*(before/goal.zoom-1),before);
   }
   function tool(name) {
     if(walk) {
@@ -431,19 +519,34 @@ export function createWorld(stage, onSelect, onLoss) {
       if (name==='right') yaw-=pi/5;
     } else {
       if (name==='reset') goal={...home};
-      if (name==='top') goal={...home,yaw:0,pitch:pi/2-.001};
+      if (name==='top') Object.assign(goal,{yaw:0,pitch:pi/2-.001});
+      if (name==='up' || name==='down') tilt(name==='up'?.12:-.12);
       if (name==='left') goal.yaw+=pi/6;
       if (name==='right') goal.yaw-=pi/6;
       if (name==='in' || name==='out') zoom(name==='in'?1.24:1/1.24);
     }
     update();
   }
+  function tilt(delta) {
+    goal.pitch=clamp(goal.pitch+delta,.18,state.mode==='building'?stackPitchLimit:pi/2-.001);
+  }
   function hit(e) {
     const r=canvas.getBoundingClientRect();
-    ray.setFromCamera({x:(e.clientX-r.left)*2/width-1,y:1-(e.clientY-r.top)*2/height},walk?walkCamera:orbitCamera);
+    if(walk) {
+      walkCamera.rotation.set(pitch,yaw,0,'YXZ');
+      walkCamera.updateMatrixWorld();
+    }
+    ray.setFromCamera({x:(e.clientX-r.left)*2/r.width-1,y:1-(e.clientY-r.top)*2/r.height},walk?walkCamera:orbitCamera);
     if (walk) {
-      const hit=ray.intersectObjects(object.children.filter(c=>c.visible && !c.material.transparent),false)[0];
-      if (hit) walker.aim(walkCamera.position,hit.point,motion.matches);
+      // Include glazing. Leave viewing space in front of windows, walls and
+      // furniture, but allow exact clicks on flooring and low rugs.
+      const target=ray.intersectObjects(object.children.filter(c=>c.visible),false)[0]?.point;
+      if(target?.y>.06) {
+        const eye=walkCamera.position;
+        const distance=Math.hypot(target.x-eye.x,target.z-eye.z);
+        target.lerp(eye,Math.min(1,.5/distance));
+      }
+      walkTo(target);
       return;
     }
     if (state.mode==='site') {
@@ -478,7 +581,9 @@ export function createWorld(stage, onSelect, onLoss) {
     const from=fingers.get(e.pointerId);
     if(!from) return;
     const here=[e.clientX,e.clientY];
-    if(!moved && Math.hypot(here[0]-down[0],here[1]-down[1])<4) return;
+    // A little motion during a click or a fingertip lift isn't a turn.
+    const threshold=walk ? (e.pointerType==='touch'?10:8) : 4;
+    if(!moved && Math.hypot(here[0]-down[0],here[1]-down[1])<threshold) return;
     moved=true;
     const dx=here[0]-from[0], dy=here[1]-from[1];
     fingers.set(e.pointerId,here);
@@ -492,7 +597,7 @@ export function createWorld(stage, onSelect, onLoss) {
     } else if (e.shiftKey||e.buttons===2||stage.classList.contains('is-panning')) pan(dx,dy);
     else {
       goal.yaw-=dx*4/width;
-      goal.pitch=clamp(goal.pitch+dy*2/height,.18,state.mode==='building'?.65:pi/2-.001);
+      tilt(dy*2/height);
     }
     update();
   });
@@ -502,10 +607,14 @@ export function createWorld(stage, onSelect, onLoss) {
   });
   canvas.addEventListener('lostpointercapture',e=>fingers.delete(e.pointerId));
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
-  canvas.addEventListener('wheel',e=>{
-    if (!active) return;
+  stage.addEventListener('wheel',e=>{
+    if (!active || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
-    if (!walk) zoom(Math.exp(-clamp(e.deltaY,-120,120)*.0025),e.offsetX-width/2,e.offsetY-height/2);
+    const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+    if (walk || !pixels) return;
+    // Unit pins sit over the plan. Use canvas coordinates even over a pin.
+    const rect=canvas.getBoundingClientRect();
+    zoom(Math.exp(-clamp(pixels,-120,120)*.0025),e.clientX-rect.left-width/2,e.clientY-rect.top-height/2);
   },{passive:false});
 
   window.addEventListener('keydown',e=>{
@@ -513,9 +622,9 @@ export function createWorld(stage, onSelect, onLoss) {
     const key=e.key.length===1?e.key.toLowerCase():e.key;
     if(walk && ['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)) {
       e.preventDefault(); walker.hold(key,true);
-    } else if (!walk && e.target===canvas && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','+','-','Home'].includes(key)) {
+    } else if (!walk && e.target===canvas && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home'].includes(key)) {
       e.preventDefault();
-      tool(({ArrowUp:'in',ArrowDown:'out',ArrowLeft:'left',ArrowRight:'right','+':'in','-':'out',Home:'reset'})[key]);
+      tool(({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Home:'reset'})[key]);
     }
   });
   window.addEventListener('keyup',e=>walker.hold(e.key.length===1?e.key.toLowerCase():e.key,false));
@@ -524,6 +633,10 @@ export function createWorld(stage, onSelect, onLoss) {
   function stop(){
     active=false; walker.stop(); fingers.clear();
     cancelAnimationFrame(frame); frame=0;
+    if (!renderer.getContext().isContextLost()) {
+      litView.release();
+      renderer.setSize(1,1,false);
+    }
   }
   return {show,tool,walkToMap,stick:walker.stick,arrow:walker.arrow,pause(){walker.stop();update();},stop};
 }

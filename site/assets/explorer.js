@@ -54,7 +54,10 @@ let restoreHash='', failed=false;
 const locator=document.createElement('div');
 locator.className='apt-locator';
 locator.hidden=true;
-locator.innerHTML='<div class="apt-map-bar"><span>Tap map to move</span>'+
+const touch=matchMedia('(pointer: coarse)').matches;
+const action=touch?'Tap':'Click';
+const zoomHint=touch?'Pinch to zoom':'Scroll to zoom';
+locator.innerHTML='<div class="apt-map-bar"><span>'+action+' map to move</span>'+
   '<button type="button" class="apt-map-toggle">'+icon('map')+icon('close')+'</button></div>'+
   '<button type="button" class="apt-map-target" aria-label="Walk to a point on the map">'+
   '<img alt="" draggable="false"><span class="apt-map-goal" hidden></span><span class="apt-compass"></span></button>';
@@ -118,7 +121,7 @@ function showLocation() {
   back.hidden=!parent;
   back.dataset.go=parent;
   back.title=route.mode==='walk'?'Back to apartment':route.mode==='unit'?'See this floor':route.mode==='floor'?'All floors':'All buildings';
-  find('canvas').setAttribute('aria-label',text+(route.mode==='walk'?'. Tap the floor to move. Drag to look around or use W, A, S and D to walk.':'. Drag to rotate. Use the arrow keys to turn or zoom.'));
+  find('canvas').setAttribute('aria-label',text+(route.mode==='walk'?'. '+action+' the floor to move. Drag to look around or use W, A, S and D to walk.':'. Drag or use the arrow keys to rotate. '+zoomHint+'.'));
   for(const tab of modal.querySelectorAll('[data-view]')) {
     tab.setAttribute('aria-pressed', String((tab.dataset.view==='layouts')===!!route.byLayout));
   }
@@ -188,7 +191,7 @@ function showPanel(rooms) {
         card('Apt. '+a.number,a.beds+' bed'+(a.accessible?' · Accessible':'')+' · '+fmt(a.area)+' sq ft','unit/'+a.number)).join('')+'</div>';
     }
   }
-  detail.innerHTML=content+'<p class="apt-caption">'+button('notes','About the plans and finishes',' aria-haspopup="dialog"')+'</p>';
+  detail.innerHTML=content+'<p class="apt-caption">'+button('notes','About the plans',' aria-haspopup="dialog"')+'</p>';
   find('.apt-side').scrollTop=0;
   const roomsBar=find('.apt-rooms');
   if(roomsBar && roomsBar.scrollWidth>roomsBar.clientWidth) {
@@ -202,9 +205,11 @@ function showTools() {
   const walk=route.mode==='walk';
   stick.hidden=!walk;
   const options=walk ? [['left','leftTurn','Turn left'],['w','up','Walk forward'],['s','down','Walk backward'],['right','rightTurn','Turn right'],['reset','home','Return to room viewpoint']] :
-    [['left','leftTurn','Rotate left'],['right','rightTurn','Rotate right'],['out','out','Zoom out'],['in','in','Zoom in'],['pan','move','Pan'],['top','map','Top view'],['reset','home','Reset camera']];
-  if(route.mode==='building') options.splice(5,1);
-  const hint=route.mode==='building'?'Select a floor':walk?'Tap floor to walk · Drag to look':route.mode==='site'?'Select a building · Scroll to zoom':route.mode==='floor'?'Select an apartment':'Drag to rotate · Scroll to zoom';
+    [['left','leftTurn','Rotate left'],['right','rightTurn','Rotate right'],
+     ...(touch ? [['out','out','Zoom out'],['in','in','Zoom in']] : []),
+     ['pan','move','Pan'],...(route.mode==='building'?[]:[['top','map','Top view']]),['reset','home','Reset camera']];
+  const prompt={building:'Select a floor',site:'Select a building',floor:'Select an apartment'};
+  const hint=walk?action+' floor to walk · Drag to look':(prompt[route.mode]||'Drag to rotate')+' · '+zoomHint;
   tools.innerHTML='<span>'+hint+'</span><div>'+options.map(([key,glyph,name])=>
     '<button type="button" aria-label="'+name+'" title="'+name+'" data-tool="'+key+'"'+(key==='pan'?active(false):'')+'>'+icon(glyph)+'</button>').join('')+'</div>';
   stage.classList.remove('is-panning');
@@ -265,7 +270,7 @@ async function render() {
   if(route.mode==='walk') setMapImage(locator.querySelector('img'),route.unit);
   try {
     if(!world) {
-      pending ||= import('./apartment-scene.js?v=6');
+      pending ||= import('./apartment-scene.js?v=9');
       const mod=await pending;
       if(ticket!==sequence || !modal.open) return;
       world=mod.createWorld(stage,selected,unavailable);
@@ -394,7 +399,10 @@ document.addEventListener('click',e=>{
   const anchor=e.target.closest('a[href^="#apartments"]');
   if (!anchor || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  go(anchor.hash.endsWith('/site')?'site':'');
+  const path=anchor.hash.slice('#apartments/'.length);
+  if (document.fullscreenElement?.classList.contains('model-view')) {
+    document.exitFullscreen().then(()=>go(path),()=>go(path));
+  } else go(path);
 });
 window.addEventListener('hashchange',render);
 render();

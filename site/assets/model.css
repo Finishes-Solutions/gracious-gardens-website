@@ -1,6 +1,7 @@
 /* Leave the original rendering visible until a 3D scene has been built. */
-.building { margin: 0 auto; max-width: 1600px; scroll-margin-top: -10px; }
+.building { margin: 0 auto; max-width: 1920px; scroll-margin-top: -10px; }
 .model-view {
+  isolation: isolate;
   position: relative;
   width: 100%;
   aspect-ratio: 1.85;
@@ -14,12 +15,14 @@
   object-fit: cover;
   display: block;
 }
-.model-view.is-ready > img { display: none; }
+.model-view.is-ready > img { position:absolute; inset:0; pointer-events:none; }
+.model-view.is-drawn > img { display:none; }
 .model-view canvas { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
 .model-view canvas:active { cursor: grabbing; }
 .model-view:fullscreen { max-height: none; aspect-ratio: auto; }
 .model-view:fullscreen canvas { touch-action: none; }
 .model-controls {
+  z-index: 2;
   --edge: clamp(1rem, 2.2vw, 2.25rem);
   position: absolute;
   inset: 0;
@@ -69,35 +72,53 @@
   transform: scaleX(0);
   transform-origin: left;
 }
-.lighting {
+.model-controls .explode {
   position: absolute;
   left: var(--edge);
   top: var(--edge);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid rgb(255 255 255 / .5);
-  border-radius: 2rem;
-  background: rgb(11 34 27 / .85);
+  padding-inline: 1.125rem;
+  backdrop-filter: blur(10px);
 }
-.lighting::before {
-  content: "";
+.model-controls .explode:disabled { cursor: progress; }
+.model-view::after, .model-view .cutaway {
   position: absolute;
-  inset: 3px 50% 3px 3px;
-  border-radius: inherit;
-  background: var(--paper);
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--reveal,0);
 }
-.lighting:has(button:last-child[aria-pressed="true"])::before { transform: translateX(100%) translateX(3px); }
-.lighting button, .lighting button:hover {
-  position: relative;
+.model-view::after {
+  content: "";
+  background: radial-gradient(ellipse at 44% 34%, #425e51, #253f36 57%, #132d25);
+}
+.model-view .cutaway { z-index: 1; filter: drop-shadow(.25rem 1.4rem 1.1rem #031b1770); }
+.exploded .model-controls { background: transparent; }
+.exploded :is(.play-tour, .inside-link, .model-hint) { display:none; }
+.floor-links { position: absolute; inset: 0; pointer-events: none; }
+.floor-links a {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
   padding-inline: 1rem;
-  border: none;
-  background: transparent;
-  color: white;
+  white-space: nowrap;
+  border-radius: 2rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 24px #071d1840;
+  pointer-events: auto;
 }
-.lighting button[aria-pressed="true"] { color: var(--ink); }
-.lighting button[aria-pressed="false"]:hover { color: var(--sage); }
+.floor-links a:is(:hover,:focus-visible,.pointed) { background: var(--sage); outline: 2px solid white; outline-offset: 3px; }
+.floor-links svg { width: 16px; height: 16px; }
+@media (max-width: 900px) {
+  .floor-links a { font-size: .875rem; padding-inline: .875rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .lighting::before { transition: transform .32s var(--ease); }
+  .floor-links svg { transition: transform .25s; }
+  .floor-links a:is(:hover,.pointed) svg { transform: translate(2px,-2px); }
 }
 .expand-view { position: absolute; top: var(--edge); right: var(--edge); }
 .model-controls button[aria-pressed="true"] .start,
@@ -130,10 +151,16 @@
 }
 @media (max-width: 620px) {
   .model-view { aspect-ratio: 1.02; }
+  /* A vertical stack needs space for three full turns and touch targets. */
+  .model-view.exploded:not(:fullscreen) { aspect-ratio: .65; max-height: 76svh; }
   .model-hint { display: none; }
   .model-controls { --edge: .75rem; }
-  .model-controls :is(.play-tour,.lighting button) { padding-inline: .875rem; font-size: .875rem; }
+  .model-controls :is(.play-tour,.explode) { padding-inline: .875rem; font-size: .875rem; }
   .orbit { gap: .35rem; }
+  .floor-links a { font-size: .8125rem; padding-inline: .7rem; gap: .26rem; }
+}
+@media (max-width: 620px) and (prefers-reduced-motion: no-preference) {
+  .model-view:not(:fullscreen) { transition: aspect-ratio .45s var(--ease); }
 }
 @media (max-width: 360px) {
   .model-controls { --edge: .5rem; }

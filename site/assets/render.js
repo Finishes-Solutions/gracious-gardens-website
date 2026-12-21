@@ -1,7 +1,7 @@
+import { desktop, detailed, filtering, outdoorMaps, loadMap } from './quality.js';
 import { bindWoodland } from './landscape.js?v=4';
 
-// The sun and building stay put as we orbit. Only the viewer and balance of
-// direct, sky and interior light change, so the depth map can be baked once.
+// The sun stays fixed as we orbit. Bake one depth map for the assembled building.
 const sunSpace = `
   const vec3 sun = normalize(vec3(-.62,.66,.84));
   const vec3 center = vec3(0.,4.8,0.);
@@ -28,6 +28,7 @@ const vertex = `#version 300 es
   uniform vec3 eye;
   uniform float aspect;
   uniform bool sky;
+  uniform float lift;
   out vec3 p, n, albedo, shadowUV;
   flat out int material;
   ${sunSpace}
@@ -49,7 +50,7 @@ const vertex = `#version 300 es
     albedo = color / 255.;
     material = int(surface);
     shadowUV = projectSun(p)*.5+.5;
-    vec3 q = (p-eye) * mat3(right,up,-back);
+    vec3 q = (p+vec3(0.,lift,0.)-eye) * mat3(right,up,-back);
     // Near plane 0.4 m, far plane 300 m.
     gl_Position = vec4(lens*q.x/aspect, lens*q.y, 1.00267023*q.z-.80106809, q.z);
   }
@@ -60,9 +61,13 @@ const fragment = `#version 300 es
   in vec3 p, n, albedo, shadowUV;
   flat in int material;
   uniform vec3 eye;
-  uniform float dusk;
+  uniform int slice;
+  uniform sampler2D panorama, grove;
+  uniform bool hasSky, hasGrove;
   uniform highp sampler2DShadow depthMap;
   uniform sampler2D detail, woodland;
+  uniform sampler2D roof, roofRelief, brick, brickRelief, turf, asphalt, plaster, timber;
+  uniform bool scans, coverage;
   out vec4 pixel;
   ${sunSpace}
 
@@ -74,35 +79,25 @@ const fragment = `#version 300 es
   float noise(vec2 v) { return texture(detail, v/256.).r; }
 
   float sat(float x) { return clamp(x,0.,1.); }
-  vec3 horizon() { return mix(vec3(.94,.93,.87),vec3(1.,.56,.34),dusk); }
-  vec3 zenith() { return mix(vec3(.35,.59,.86),vec3(.075,.14,.29),dusk); }
-
-  // A distant second layer of pines carries the treeline past the geometry.
+  // The panorama extends 5.625 degrees below the horizon. Align its sun
+  // with the shadow camera and use the same bearing in all reflections.
+  float longitude(vec3 ray) { return atan(ray.z,ray.x)/6.2831853+.233; }
   vec3 environment(vec3 ray) {
     float y = max(.0,ray.y);
-    float towardSun = sat(dot(ray, normalize(vec3(sun.x,.07,sun.z))));
-    vec3 c = mix(horizon(),zenith(),1.-exp(-(7.6-.9*dusk)*y));
-    vec2 uv = ray.xz / (y+.09) * vec2(1.7,2.65);
-    uv += vec2(.5*noise(uv*1.6),.35*noise(uv*2.1));
-    float cloud = .41*noise(uv)+.25*noise(uv*2.2)+.16*noise(uv*5.)+.1*noise(uv*11.)+.08*noise(uv*25.);
-    c = mix(c,mix(vec3(1.,.98,.95),vec3(.90,.59,.51),dusk),
-            smoothstep(.45,.76,cloud)*smoothstep(.015,.26,y)*.87);
-    c += vec3(1.,.72,.36)*(.115*pow(towardSun,12.)+.85*pow(towardSun,530.));
-    if (ray.y < .24) {
-      float az = atan(ray.z,ray.x)/6.2831853+.5;
-      float rough = noise(vec2(az*2200.,ray.y*290.));
-      float h = .067+.044*noise(ray.xz*14.)+.025*noise(ray.xz*103.)+.019*rough;
-      // Correct for eye elevation so the ridge descends in overhead views.
-      float height = ray.y + eye.y/104.;
-      float crown = az*471.+noise(ray.xz*108.)*.64;
-      float tier = hash(vec2(floor(crown),12.));
-      h += .026*tier * (1.-smoothstep(.16,.5,abs(fract(crown)-.5)));
-      float treeline = 1.-smoothstep(h-.007,h+.007,height);
-      vec3 forest = mix(vec3(.13,.20,.18),vec3(.045,.077,.115),dusk);
-      forest += (.09*rough+.06*noise(ray.xz*208.))*(1.-.8*dusk);
-      c = mix(c,mix(forest,c,.68*smoothstep(-.03,.21,height)),treeline);
+    vec3 haze = vec3(.86,.89,.91);
+    vec3 color = mix(haze,vec3(.38,.64,.89),1.-exp(-5.4*y));
+    if (hasSky) {
+      float elevation = asin(min(1.,y));
+      // Draw more of the high cloud layer into the low architectural view.
+      float latitude=elevation+.19*sin(2.*elevation);
+      vec2 uv = vec2(longitude(ray),(.03125+latitude/3.14159265)/.53125);
+      vec3 photo = textureLod(panorama,uv,0.).rgb;
+      float blue=smoothstep(.015,.15,photo.b-photo.r);
+      photo*=mix(vec3(1.10,1.10,1.1),vec3(.86,1.08,1.25),blue);
+      color = mix(haze,photo,smoothstep(-.055,.14,y));
     }
-    return c;
+    // Haze at the base of the woodland sits below the actual horizon.
+    return mix(color,vec3(.29,.37,.325),smoothstep(.01,.063,-ray.y));
   }
 
   float exposure(vec3 normal) {
@@ -113,13 +108,32 @@ const fragment = `#version 300 es
     vec2 slope = vec2(dot(normal,right),dot(normal,cross(sun,right)));
     slope *= (32./56.)/max(.12,abs(dot(normal,sun)));
     vec3 uv = shadowUV;
-    uv.z -= .00008+.00048*(abs(slope.x)+abs(slope.y));
+    float texel = 1./float(textureSize(depthMap,0).x);
+    uv.z -= .000055+texel*(abs(slope.x)+abs(slope.y));
     float v = 0.;
     for (int x=-1; x<=1; ++x) for (int y=-1; y<=1; ++y) {
-      vec2 tap = vec2(x,y)*.0006;
+      vec2 tap = vec2(x,y)*texel*1.24;
       v += texture(depthMap,uv+vec3(tap,dot(tap,slope)));
     }
     return v/9.;
+  }
+
+  // Scans are neutral so the elevation colours still come from the model.
+  // Project the roof along the slope, keeping the courses parallel to the
+  // eaves. Use the same tangent frame to light the ridges and mortar joints.
+  vec3 surfaceDetail(inout vec3 normal) {
+    vec3 tangent = normalize(cross(vec3(0.,1.,0.),normal));
+    vec3 up = cross(normal,tangent);
+    vec2 st = vec2(dot(p,tangent),dot(p,up));
+    bool tiled = material==3;
+    st /= tiled ? vec2(9.6,6.3) : vec2(1.55,1.50);
+    // Filter relief a little more than colour. Tiny ridges otherwise
+    // turn into moving highlights as a roof or wall becomes edge-on.
+    vec3 bump = (tiled ? texture(roofRelief,st,.7) : texture(brickRelief,st,.45)).xyz*2.-1.;
+    normal = normalize(normal+(tangent*bump.x+up*bump.y)*(tiled ? .46 : .64));
+    float grain = tiled ? texture(roof,st,.35).r : texture(brick,st,.2).r;
+    float patina = noise(st*1.15)-.5;
+    return albedo*grain*(255./210.)*(1.+(tiled?.16:.09)*patina);
   }
 
   // Exterior materials use the same world coordinates on every elevation.
@@ -128,8 +142,11 @@ const fragment = `#version 300 es
     float speck = noise(uv*33.)-.5;
     if (material==1) {
       float row = p.y*5.;
-      float seam = 1.-smoothstep(0.,.21,fract(row));
-      c *= 1.+.07*speck+(.06*fract(row)-.23*seam)*(1.-smoothstep(.3,.95,fwidth(row)));
+      float width = max(.035,fwidth(row)*.6);
+      float edge = abs(fract(row+.5)-.5);
+      float seam = 1.-smoothstep(.048-width,.048+width,edge);
+      float grain = scans ? texture(plaster,uv/1.8).r-.824 : speck;
+      c *= 1.+(scans?1.45:.07)*grain+(.046*sin(row*6.283)-.19*seam)*(1.-smoothstep(.3,.95,width));
     } else if (material==3) {
       vec2 tile = abs(normal.x) > abs(normal.z) ? p.zx : p.xz;
       tile *= vec2(3.4,6.);
@@ -137,17 +154,22 @@ const fragment = `#version 300 es
       float lip = 1.-smoothstep(.0,.26,fract(tile.y));
       c *= .97+.18*speck+(.18*(hash(floor(tile))-.5)-.22*lip)*(1.-smoothstep(.45,1.,fwidth(tile.y)));
     } else if (material==4) {
-      c *= .74+.23*noise(uv*.33)+.22*noise(uv*11.)+.25*speck;
+      c *= scans ? .76+.31*noise(uv*.34)+.11*noise(uv*2.25)+1.45*(texture(turf,uv/3.7).r-.824)
+                 : .74+.23*noise(uv*.33)+.22*noise(uv*11.)+.25*speck;
+      // Mown stripes run along the parking edge. Softer at a distance.
+      c *= vec3(1.04,1.,.95)*(.985+.031*sin(uv.x*3.65+.22*noise(uv*.53)));
       float treeShade = smoothstep(36.,49.,length(uv)+6.*noise(uv*.32));
       c *= 1.-.71*treeShade;
     } else if (material==5) {
       c *= .8+.33*noise((p.xz+p.y)*7.)+.21*speck;
     } else if (material==6 || material==10) {
-      c *= .84+.26*noise(uv*vec2(38.,1.4))+.15*speck;
+      c *= scans ? .48+texture(timber,uv.yx/2.4).g
+                 : .84+.26*noise(uv*vec2(38.,1.4))+.15*speck;
     } else if (material==7 || material==8) {
       float grit = material==7 ? .13 : .33;
       c *= .83+.16*noise(uv*.5)+.13*noise(uv*3.)+grit*speck;
       if (material==8) {
+        if (scans) c *= 1.+1.25*(texture(asphalt,uv/3.15).r-.824);
         float stain = noise(uv*vec2(.3,.17));
         c *= .95+.14*stain+.09*(noise(uv*15.)-.5);
       }
@@ -158,30 +180,25 @@ const fragment = `#version 300 es
       float mortar = 1.-smoothstep(.01,.043,min(2.*edge.x,edge.y));
       c *= .96+.09*speck+(.1*(hash(floor(brick))-.5)+.19*mortar)*(1.-smoothstep(.4,1.,fwidth(brick.y)));
     } else {
-      c *= .99+.045*speck;
+      c *= scans ? 1.+1.7*(texture(plaster,uv/2.7).r-.824) : .99+.045*speck;
     }
     return c;
   }
 
-  // Approximate the sky, trees and paving in glazing without rendering a
-  // cubemap each frame. Reflections follow the moving eye in world space.
+  // Use the landscaped surroundings below the skyline and the actual
+  // sky above it. Parallax shifts the tree line on the upper sashes.
   vec3 reflection(vec3 ray) {
-    // Intersect the reflected ray with a distant stand of trees. The top
-    // storey sees over more of the crowns than a ground-floor window.
-    vec2 grove = ray.xz+p.xz/54.;
-    float trees = .072+.06*noise(grove*24.)+.075*noise(grove*142.)-p.y/54.;
-    vec2 leaves = grove*187.+ray.y*vec2(66.,81.);
-    float dappling = .68*noise(leaves)+.32*noise(leaves*3.);
-    vec3 sky = mix(horizon(),zenith(),sat(ray.y*1.65));
-    vec3 woods = vec3(.16,.24,.22)*(.28+1.24*dappling)*(1.-.70*dusk);
-    vec3 base = mix(woods,sky,smoothstep(trees-.03,trees+.02,ray.y+.035*(dappling-.5)));
-    if (ray.y < 0.) {
-      vec2 ground = p.xz + ray.xz * (p.y/max(.05,-ray.y));
-      float lawn = smoothstep(25.,29.,length(ground));
-      vec3 reflected = mix(vec3(.31,.315,.33),vec3(.24,.32,.18),lawn);
-      base = mix(base,reflected*(1.-.74*dusk),smoothstep(.01,.21,-ray.y-p.y/54.));
+    vec3 r = normalize(ray + p / 62.);
+    vec3 color = environment(ray);
+    if (hasGrove && r.y < .34) {
+      vec2 uv = vec2(longitude(r),clamp(.425+r.y*.88,.04,.95));
+      vec3 photo = textureLod(grove,uv,1.2).rgb;
+      photo = mix(photo,vec3(dot(photo,vec3(.21,.72,.07))),.44);
+      color = mix(photo*vec3(.76,.88,1.),color,smoothstep(.09,.30,r.y));
+    } else if (!hasGrove) {
+      color = mix(vec3(.19,.27,.23),color,smoothstep(.06,.14,r.y));
     }
-    return base;
+    return mix(color,vec3(.31,.33,.35),smoothstep(.02,.28,-r.y));
   }
 
   vec3 windowLight(vec3 view, vec3 normal, vec2 uv, float lit) {
@@ -193,17 +210,16 @@ const fragment = `#version 300 es
     float glint = pow(sat(dot(ref,normalize(vec3(sun.x,.13,sun.z)))),14.);
     // Parallax across the interior and a different blind height in each opening.
     float depth = uv.x + .72*dot(view.xz,normal.zx)/max(.25,dot(normal,view));
-    float shade = .43+.31*sin(57.*seed);
+    float shade = .39+.32*sin(57.*seed);
     float blinds = smoothstep(shade,shade+.015,height);
     float stripe = .5+.5*sin(p.y*98.)*(1.-smoothstep(.025,.065,fwidth(p.y)));
     float interior = .68+.45*noise(vec2(1.2*depth,seed*32.));
-    vec3 room = albedo*(.38+.45*height)*interior+vec3(.28,.26,.21)*blinds*(.56+.44*stripe)*(.55+.45*lit);
-    float warm = smoothstep(.30,.42,seed);
-    float curtain = .55+.36*noise(vec2(depth*5.,seed*32.))+.09*cos(depth*27.);
-    vec3 bulb = mix(vec3(1.16,.66,.27),vec3(1.28,1.06,.75),fract(seed*17.3));
-    vec3 glow = bulb*warm*curtain*(.76+.46*height)*(1.-.2*blinds*(1.-stripe));
-    room = mix(room*(.29+curtain),room*.25+glow,dusk);
-    return mix(room,reflected,.33-.14*warm*dusk+.52*fresnel)+vec3(1.,.83,.55)*(.37*glint+lit*pow(sat(dot(ref,sun)),80.));
+    vec3 room = albedo*(.38+.45*height)*interior+vec3(.36,.341,.31)*blinds*(.68+.32*stripe)*(.7+.30*lit);
+    float curtain = .72+.26*noise(vec2(depth*5.,seed*32.))+.1*cos(depth*27.);
+    float reveal=smoothstep(.225,.39,height)*(1.-smoothstep(.628,.803,height));
+    room *= curtain*(.82+.18*reveal);
+    room += vec3(.14,.115,.091)*smoothstep(.64,.91,seed)*(.5+.5*sin(depth*17.))*(1.-blinds);
+    return mix(room,reflected,.42+.45*fresnel)+vec3(1.,.88,.72)*(.16*glint+lit*pow(sat(dot(ref,sun)),80.));
   }
 
   // Ambient contact at foundations and foliage. Deepen the stairwell and the
@@ -216,62 +232,80 @@ const fragment = `#version 300 es
     ao *= 1.-exp(-q.y*3.)*(.53*exp(-tree*1.4)+.34*exp(-shrubs*2.)*smoothstep(1.,2.4,q.x));
     ao *= .55+.45*smoothstep(0.,1.4,max(max(q.x-1.65,q.z-6.6),q.y-8.2));
     if (q.y < 9.6 && q.x < 11.5 && q.z < 8.4) ao *= 1.-.31*exp((q.y-9.6)*3.);
+    // Tight contact around the casing, sills, inside corners and eaves.
+    if (q.y<9.57 && q.x<11.23 && q.z<7.91) {
+      float dy=abs(mod(q.y-.03,3.2)-1.6);
+      bool side=q.x>11.05;
+      bool smallPane=!side && q.x>4.7 && q.x<7.5 && q.y>3.2;
+      float dx=side ? min(q.z,min(abs(q.z-6.13),abs(q.z-3.05))) :
+               smallPane ? abs(q.x-5.94) : min(abs(q.x-3.09),abs(q.x-9.34));
+      vec2 edge=vec2(dx,dy)-(smallPane?vec2(.445,.64):vec2(.813,.945));
+      if ((side || q.z>6.98) && (material==0 || material==9 || material==1)) {
+        ao *= 1.-.37*exp(-length(max(edge,vec2(0.)))*11.);
+        if (q.x<7.55) ao *= 1.-.31*exp(-abs(q.x-7.52)*3.4-abs(q.z-7.)*3.);
+      }
+      ao *= 1.-.13*exp(-abs(q.y-3.17)*12.);
+    }
     return ao;
   }
 
-  // Local pools of amber light at the breezeway sconces and timber truss.
-  vec3 lamps(vec3 q) {
-    vec3 offset = q-vec3(1.5,2.32,8.43);
-    offset.y -= 3.2*step(3.92,q.y);
-    vec3 peak = q-vec3(0.,9.12,8.16);
-    float falloff = .85/(.19+dot(offset,offset))+1.35/(.38+dot(peak,peak));
-    return vec3(1.,.61,.28)*dusk*falloff*.57;
-  }
-
   void main() {
+    // Clip the continuous stucco walls in building coordinates so a roof
+    // or a floor can move as a rigid piece without stretching the texture.
+    if (slice>=0 && int(clamp(floor((p.y+.06)/3.2),0.,3.))!=slice) discard;
     vec3 view = normalize(eye-p);
     if (material < 0) {
       pixel = vec4(environment(-view),1.);
       return;
     }
 
-    vec3 haze = mix(vec3(.74,.81,.86),vec3(.38,.42,.56),dusk);
+    vec3 haze = vec3(.76,.82,.87);
     if (material==13) {
-      vec4 tree = texture(woodland, albedo.rg);
-      if (tree.a<.48) discard;
-      vec3 canopy = tree.rgb*albedo.b*mix(vec3(1.),vec3(.30,.35,.49),dusk);
-      pixel = vec4(mix(canopy,haze,.38*smoothstep(40.,118.,length(p-eye))),1.);
+      vec4 tree = texture(woodland, albedo.rg,.35);
+      if (tree.a < (coverage ? .03 : .48)) discard;
+      vec3 canopy = tree.rgb / max(tree.a,.14) * albedo.b;
+      if (length(p.xz)<20.) {
+        float lit=texture(depthMap,shadowUV-vec3(0.,0.,.0002));
+        canopy *= .65+.35*lit;
+      }
+      pixel = vec4(mix(canopy,haze,.38*smoothstep(40.,118.,length(p-eye))),coverage ? smoothstep(.1,.88,tree.a) : 1.);
       return;
     }
-    vec3 normal = faceforward(n,-view,n);
+    vec3 normal = normalize(faceforward(n,-view,n));
     float incidence = sat(dot(normal,sun));
     float visibility = incidence>0. ? exposure(normal) : 0.;
     vec2 uv = abs(normal.y)>.76 ? p.xz : abs(normal.x)>.7 ? p.zy : p.xy;
     vec3 q = vec3(abs(p.x),max(0.,p.y),abs(p.z));
     float ao = occlusion(q);
+    vec3 diffuse;
+    if (scans && ((material==3 && abs(normal.y)<.999) || (material==9 && abs(normal.y)<.1))) {
+      diffuse = surfaceDetail(normal);
+      incidence = sat(dot(normal,sun));
+    } else diffuse = paint(normal,uv);
     float light = visibility*incidence;
     if (material==5) light = (.13+.87*visibility)*(.48+.52*abs(dot(sun,normal)));
 
-    vec3 fill = mix(vec3(.56,.61,.71),vec3(.245,.31,.44),dusk);
-    fill *= .96+.17*normal.y;
-    vec3 direct = mix(vec3(.96,.765,.5),vec3(.30,.13,.065),dusk);
-    vec3 color = paint(normal,uv)*(fill*ao+direct*light+lamps(q));
-    if (material==2) color = windowLight(view,normal,uv,visibility*(1.-dusk))*ao;
-    if (material==5) color += vec3(.16,.12,.026)*visibility*sat(dot(-view,sun))*(1.-dusk);
-    if (material==11) color += vec3(.35,.30,.27)*visibility*(1.-dusk)*pow(sat(dot(reflect(-view,normal),sun)),28.);
-    if (material==12) color = mix(vec3(.91,.87,.73),vec3(1.,.91,.59),dusk);
+    // Cool open shade above, soft warm bounce from the court below.
+    vec3 fill = mix(vec3(.50,.45,.395),vec3(.62,.715,.832),normal.y*.5+.5);
+    fill *= .94+.10*smoothstep(0.,9.,p.y);
+    vec3 direct = vec3(.985,.805,.60);
+    vec3 color = diffuse*(fill*ao+direct*light*(.45+.55*ao));
+    if (material==2) color = windowLight(view,normal,uv,visibility)*ao;
+    if (material==5) color += vec3(.16,.12,.026)*visibility*sat(dot(-view,sun));
+    if (material==11) color += vec3(.35,.30,.27)*visibility*pow(sat(dot(reflect(-view,normal),sun)),28.);
+    if (material==12) color = vec3(.91,.87,.73);
     if (material==14 || material==15) {
       vec3 ref = reflect(-view,normal);
       float rim = pow(1.-sat(dot(view,normal)),3.);
       float gloss = sat(dot(sun,ref));
-      float coat = (material==14 ? .48 : .10)+.47*rim;
+      float coat = material==14 ? .31+.58*rim : .145+.44*rim;
       color = mix(material==14 ? color*.47 : color,reflection(ref),coat);
-      color += vec3(1.,.88,.64)*visibility*pow(gloss,74.)*(1.-dusk);
+      color += vec3(1.,.88,.64)*visibility*(.65*pow(gloss,96.)+.83*pow(gloss,580.));
     }
     if (material==8) {
       // Scattered skylight on asphalt at grazing angles.
       float sheen = pow(1.-sat(view.y),3.)*(.64+.38*noise(uv*1.4));
-      color += mix(vec3(.145,.154,.18),vec3(.06,.08,.13),dusk)*sheen;
+      color += vec3(.145,.154,.18)*sheen;
     }
     // A gentle shoulder retains detail in light trim in the midday sun.
     vec3 highlights = max(vec3(.0),color-.82);
@@ -285,7 +319,7 @@ const fragment = `#version 300 es
   }
 `;
 
-export function renderer(canvas, mesh) {
+export function renderer(canvas, mesh, redraw) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
   if (!gl) return null;
 
@@ -307,16 +341,18 @@ export function renderer(canvas, mesh) {
     return result;
   }
 
-  const count = mesh.length / 10;
+  const count = mesh.vertices.length / 10;
+  const building = mesh.parts[0];
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
   for (let i = 0; i < 4; i++) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
   }
   gl.enable(gl.DEPTH_TEST);
 
-  const size = 2048;
+  const maxDimension = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+  const size = Math.min(desktop ? 4096 : 2048, maxDimension);
   const depth = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, depth);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
@@ -340,26 +376,91 @@ export function renderer(canvas, mesh) {
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, detail);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);
 
   const pass = program(vertex, fragment);
-  bindWoodland(gl, pass);
+  bindWoodland(gl, pass, redraw);
   gl.uniform1i(gl.getUniformLocation(pass, 'detail'), 1);
+  const coverage = gl.getParameter(gl.SAMPLES)>1;
+  if (coverage) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+  gl.uniform1i(gl.getUniformLocation(pass,'coverage'),coverage);
+  const maps = ['roof','roofRelief','brick','brickRelief','turf','asphalt','plaster','timber'];
+  // Until the first visible frame all colour samplers share the noise
+  // texture. This also keeps the shadow sampler alone on texture unit zero.
+  for (const name of maps) gl.uniform1i(gl.getUniformLocation(pass,name),1);
+  async function applyScans() {
+    const [images, timber] = await Promise.all([outdoorMaps(),loadMap('timber-hd')]);
+    if (gl.isContextLost() || !timber || Object.values(images).some(img=>!img)) return;
+    const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+    const strength = ext && Math.min(filtering,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    for (const [i,name] of maps.entries()) {
+      const image = name==='timber' ? timber : images[name.replace('Relief','-normal')];
+      gl.activeTexture(gl.TEXTURE0+3+i);
+      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      if (ext) gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,strength);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.uniform1i(gl.getUniformLocation(pass,name),3+i);
+    }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.uniform1i(gl.getUniformLocation(pass,'scans'),1);
+    redraw();
+  }
+  async function background(name, unit, sampler, ready) {
+    const image = await loadMap(name);
+    if (!image || gl.isContextLost() || image.width>maxDimension) return;
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.uniform1i(gl.getUniformLocation(pass,sampler),unit);
+    gl.uniform1i(gl.getUniformLocation(pass,ready),1);
+    redraw();
+  }
+  for (const name of ['panorama','grove']) gl.uniform1i(gl.getUniformLocation(pass,name),1);
+  let requested=false;
   const eye = gl.getUniformLocation(pass, 'eye');
   const sky = gl.getUniformLocation(pass, 'sky');
   const aspect = gl.getUniformLocation(pass, 'aspect');
-  const light = gl.getUniformLocation(pass, 'dusk');
+  const slice = gl.getUniformLocation(pass, 'slice');
+  const lift = gl.getUniformLocation(pass, 'lift');
   gl.depthFunc(gl.LEQUAL);
-  return (angle, elevation, distance, dusk = 0) => {
+  function draw(angle, elevation, distance, separation = 0) {
+    if (!requested) {
+      requested=true;
+      background(detailed && maxDimension>=4096?'skylight':'skylight-small',11,'panorama','hasSky');
+      if (detailed) {
+        background('outlook',12,'grove','hasGrove');
+        applyScans();
+      }
+    }
     const orbit = distance * Math.cos(elevation);
     gl.uniform3f(eye, orbit*Math.sin(angle), 4.8+distance*Math.sin(elevation), orbit*Math.cos(angle));
-    gl.uniform1f(light, dusk);
     gl.uniform1f(aspect, canvas.width/canvas.height);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.uniform1i(sky, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, count);
+    if (separation>0) {
+      for (let floor=0;floor<=3;floor++) {
+        gl.uniform1i(slice,floor);
+        gl.uniform1f(lift,separation*(floor===3 ? 15 : floor*2.5));
+        gl.drawArrays(gl.TRIANGLES,building.start,building.count);
+      }
+      gl.uniform1f(lift,0);
+    }
+    gl.uniform1i(slice,-1);
+    const start=separation>0 ? building.count : 0;
+    gl.drawArrays(gl.TRIANGLES,start,count-start);
     gl.uniform1i(sky, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
+  }
+  draw.maxDimension=maxDimension;
+  return draw;
 }

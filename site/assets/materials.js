@@ -1,14 +1,24 @@
 import * as T from './three.js';
+import { detailed, filtering, loadMap } from './quality.js';
 
-// Poly Haven scans, self-hosted and loaded only with the explorer.
-// Keep the drawings usable on a failed image request.
+// The desktop scans replace their compact counterparts. Only fetch both if
+// a higher-resolution image fails, and keep the procedural finish as backup.
+// Self-hosted WebP versions of Poly Haven CC0 scans and window panorama.
+// https://polyhaven.com/a/sunny_vondelpark (outlook, both resolutions)
+// https://polyhaven.com/a/qwantani_sunrise (landscape print)
+// https://polyhaven.com/a/brown_leather (saddle, diffuse and GL normal)
+// https://polyhaven.com/a/poly_wool_herringbone (herringbone, diffuse and GL normal)
 const images=new Map();
-const maps=['oak','oak-normal','oak-rough','timber','timber-normal','stone','stone-normal','linen-normal','plaster-normal','daylight'];
-if (typeof Image !== 'undefined') await Promise.all(maps.map(async key=>{
-  const source=new Image();
-  source.src='/assets/materials/'+key+(key==='daylight'?'.png':'.webp');
-  try { await source.decode(); images.set(key,source); } catch { /* Procedural finishes remain available. */ }
-}));
+const maps=['oak','oak-normal','oak-rough','timber','timber-normal','stone','stone-normal','linen-normal','plaster-normal','outlook'];
+if (typeof Image !== 'undefined') {
+  const extras=detailed ? ['linen','veneer','marble','plaster','herringbone','herringbone-normal','saddle','saddle-normal','landscape'] : [];
+  await Promise.all([...maps,...extras,'daylight'].map(async key=>{
+    let source;
+    if (detailed && maps.includes(key)) source=await loadMap(key+'-hd');
+    source ||= await loadMap(key);
+    if (source) images.set(key,source);
+  }));
+}
 
 const textures=new Map();
 export function scan(key,repeat=1,vertical=false) {
@@ -21,7 +31,7 @@ export function scan(key,repeat=1,vertical=false) {
     t.wrapS=t.wrapT=T.RepeatWrapping;
     t.repeat.setScalar(repeat);
     if(vertical) { t.center.set(.5,.5); t.rotation=Math.PI/2; }
-    t.anisotropy=4;
+    t.anisotropy=filtering;
     t.needsUpdate=true;
     textures.set(id,t);
   }
@@ -83,8 +93,9 @@ export function lightField(unit) {
     fade.addColorStop(0,tint);fade.addColorStop(1,'#00000000');
     ctx.fillStyle=fade;ctx.fill();
   }
-  for (const lamp of unit.fixtures) pool(lamp,2.36,'#880000');
-  for (const pane of unit.windows) pool(pane,4.25,'#00b300');
+  for (const lamp of unit.fixtures) pool(lamp,2.72,'#990000');
+  for (const pane of unit.windows) pool(pane,5.9,'#00bf00');
+  for (const lamp of unit.taskLights) pool(lamp,lamp.counter ? .81 : 1.58,lamp.counter ? '#000091' : '#0000d8');
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   const blur=canvas.getContext('2d');
@@ -92,24 +103,55 @@ export function lightField(unit) {
   blur.drawImage(plane,0,0);
   const texture=new T.CanvasTexture(canvas);
   texture.flipY=false;
-  return texture;
+  // Plan coordinates stay local to the apartment, including mirrored copies.
+  // The largest layout (C) has six openings. Pad the remaining slots at
+  // negligible intensity so every unit shares the same shader programs.
+  const panes=unit.windows.map(({x,z})=>new T.Vector3(x,1.48,z));
+  while(panes.length<6) panes.push(new T.Vector3(0,-10000,0));
+  return {texture, panes};
 }
 
 export function indoorBounce(mesh,field) {
   const mat=mesh.material;
   if(!mat.isMeshStandardMaterial || mat.transparent) return;
   mat.onBeforeCompile=shader=>{
-    shader.uniforms.irradianceMap={value:field};
-    shader.vertexShader='varying vec3 apartmentPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\n apartmentPoint=position;');
-    shader.fragmentShader='uniform sampler2D irradianceMap; varying vec3 apartmentPoint;\n'+
-      shader.fragmentShader.replace('#include <lights_fragment_end>',`
+    shader.uniforms.irradianceMap={value:field.texture};
+    shader.uniforms.panes={value:field.panes};
+    const varying='varying vec3 apartmentPoint, surfaceNormal;\n';
+    shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n apartmentPoint=position; surfaceNormal=normal;');
+    shader.fragmentShader=varying+'uniform sampler2D irradianceMap; uniform vec3 panes[6];\n'+
+      shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        #ifdef USE_NORMALMAP_TANGENTSPACE
+          // Fine wood and fabric relief cannot resolve from the plan camera.
+          // Suppress sparkling highlights as more texels share one pixel,
+          // retaining the full grain on close inspection in the walk.
+          vec2 footprint=fwidth(vNormalMapUv)*vec2(textureSize(normalMap,0));
+          float coarse=smoothstep(2.,14.,max(footprint.x,footprint.y));
+          normal=normalize(mix(normal,nonPerturbedNormal,.65*coarse));
+        #endif
+      `).replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
-        vec2 pools = texture2D(irradianceMap,apartmentPoint.xz/16.+.5).rg;
+        vec3 pools = texture2D(irradianceMap,apartmentPoint.xz/16.+.5).rgb;
+        vec3 n = normalize(surfaceNormal);
+        // The visibility texture keeps daylight behind closed walls. Resolve
+        // the incoming direction in 3D to give each cushion and reveal form.
+        vec3 daylight = vec3(0.);
+        if (!isOrthographic) for(int i=0;i<6;i++) {
+          vec3 ray = panes[i] - apartmentPoint;
+          float inv = inversesqrt(.32 + dot(ray,ray));
+          daylight += ray * inv * inv * inv;
+        }
+        float across = dot(n,daylight) * inversesqrt(.0001+dot(daylight,daylight));
         float y = clamp(apartmentPoint.y/2.74,0.,1.);
-        vec3 lamp = vec3(.59,.43,.245)*pools.r*(.52+.66*y);
-        vec3 sky = vec3(.47,.56,.65)*pools.g*(.8+.2*sin(3.14*y));
-        reflectedLight.indirectDiffuse += material.diffuseColor*(lamp+sky);
+        float up = max(n.y,0.);
+        float horizon = 1.-abs(n.y);
+        vec3 lamp = vec3(.61,.48,.34)*pools.r*(.41+.53*y+.52*up);
+        vec3 sky = vec3(.61,.71,.88)*pools.g*max(.12,.54+.67*across+.16*horizon);
+        float taskHeight = apartmentPoint.y - 1.14;
+        vec3 task = vec3(1.,.65,.31)*pools.b*(.9+.4*horizon)/(1.+10.*taskHeight*taskHeight);
+        reflectedLight.indirectDiffuse += material.diffuseColor*(lamp+sky+task)*(isOrthographic ? .46 : 1.);
       `).replace('#include <opaque_fragment>',`
         // Ease into white so daylight keeps the detail in light plaster.
         vec3 highLight = max(outgoingLight - .62, vec3(0.));

@@ -113,7 +113,8 @@ html:has(#apartments[open]) { overflow:hidden; }
 #apartments .apt-tools button { width:44px; border-radius:50%; touch-action:none; user-select:none; }
 #apartments .apt-tools button[aria-pressed=true] { background:var(--green); color:white; }
 #apartments[data-mode="walk"] .apt-stage { margin:0; }
-#apartments[data-mode="walk"] .apt-tools { top:auto; bottom:1.4rem; }
+#apartments[data-mode="walk"] .apt-tools { top:auto; bottom:1.4rem; pointer-events:none; }
+#apartments[data-mode="walk"] .apt-tools > div { pointer-events:auto; }
 #apartments[data-mode="walk"] .apt-tools > span { color:white; text-shadow:0 1px 5px #000,0 0 3px #000; }
 .apt-side {
   background:#fffefa; padding:1.85rem var(--pad) max(1.2rem,env(safe-area-inset-bottom));

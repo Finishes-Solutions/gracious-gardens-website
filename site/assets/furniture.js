@@ -1,4 +1,5 @@
-import { relief, scan } from './materials.js';
+import { detailed, filtering } from './quality.js';
+import { relief, scan } from './materials.js?v=2';
 // Original furnishings for sheets A-101A through A-106C. The apartment
 // layouts supply the footprints. Finishes, loose decor and fixture details
 // are design illustrations. Each piece faces +Z, with its rear edge toward
@@ -9,8 +10,8 @@ const pi = Math.PI;
 const signs = [-1, 1];
 const cube = new THREE.BoxGeometry();
 const square = new THREE.PlaneGeometry();
-const ball = new THREE.SphereGeometry(1, 12, 7);
-const disc = new THREE.CylinderGeometry(1, 1, 1, 20);
+const ball = new THREE.SphereGeometry(1, detailed?20:12, detailed?12:7);
+const disc = new THREE.CylinderGeometry(1, 1, 1, detailed?40:20);
 const rod = new THREE.CylinderGeometry(1, 1, 1, 8);
 const up = new THREE.Vector3(0, 1, 0);
 const swatches = new Map();
@@ -21,8 +22,10 @@ function texture(pattern) {
   if (!pattern || typeof document === 'undefined') return null;
   if (swatches.has(pattern)) return swatches.get(pattern);
   const canvas = document.createElement('canvas');
-  const n = canvas.width = canvas.height = 384;
+  const n = 384;
+  const pixels = canvas.width = canvas.height = detailed && pattern!=='contact' ? n*2 : n;
   const ctx = canvas.getContext('2d');
+  ctx.scale(pixels/n,pixels/n);
   let seed = 101;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   ctx.fillStyle = '#fff';
@@ -41,6 +44,39 @@ function texture(pattern) {
       }
       ctx.stroke();
     }
+  } else if (pattern === 'steel') {
+    // Fine horizontal brushing, with long overlapping hairline scratches.
+    for (let i=0;i<3300;i++) {
+      ctx.fillStyle='rgba(58,63,68,'+(.006+random()*.03)+')';
+      ctx.fillRect(n*(random()-.45),n*random(),n*(.25+random()),.22+random()*.35);
+    }
+  } else if (pattern === 'clock') {
+    ctx.fillStyle='#121918';
+    ctx.fillRect(0,0,n,n);
+    ctx.fillStyle='#c8ebe6';
+    // A symmetric seven-segment 10:01 stays legible in mirrored units.
+    ctx.strokeStyle=ctx.fillStyle;
+    ctx.lineWidth=7;
+    for(const s of signs) {
+      ctx.fillRect(n/2+s*89-4,119,8,146);
+      ctx.strokeRect(n/2+s*44-19,122,38,140);
+      ctx.fillRect(n/2-4,n/2+s*29-8,8,16);
+    }
+  } else if (pattern === 'leaf') {
+    const midrib = ctx.createLinearGradient(0,0,n,0);
+    for(const [t,c] of [[0,'#a99'],[.065,'#b3ab93'],[.46,'#f1f1cb'],[.5,'#fff'],[.55,'#ccc9a8'],[1,'#efdcbd']]) midrib.addColorStop(t,c);
+    ctx.fillStyle=midrib;
+    ctx.fillRect(0,0,n,n);
+    for(let i=0;i<21;i++) for(const side of signs) {
+      const y=n-i*18;
+      ctx.strokeStyle='#fff6c65f';
+      ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(n/2,y);
+      ctx.quadraticCurveTo(n/2+side*n*.3,y-18,n/2+side*n*.5,y-65);
+      ctx.stroke();
+    }
+    ctx.fillStyle='#fffbdc88';
+    ctx.fillRect(n*.495,0,n*.01,n);
   } else if (pattern === 'subway' || pattern === 'backsplash') {
     ctx.fillStyle = '#b2b4ad';
     ctx.fillRect(0, 0, n, n);
@@ -51,7 +87,7 @@ function texture(pattern) {
       ctx.fillStyle = '#fff';
       ctx.fillRect(x, y, 94, 2);
     }
-    if (pattern === 'backsplash') {
+    if (pattern === 'backsplash' && !detailed) {
       const shade = ctx.createLinearGradient(0, 0, 0, n);
       shade.addColorStop(0, '#43372b64');
       shade.addColorStop(.35, '#43372b12');
@@ -115,17 +151,21 @@ function texture(pattern) {
     for (const [p, c] of [[0,'#1e2c32'],[.52,'#385055'],[.53,'#527078'],[.7,'#476268'],[.71,'#3a5159'],[1,'#94aaad']]) sheen.addColorStop(p,c);
     ctx.fillStyle = sheen; ctx.fillRect(0, 0, n, n);
   }
-  const img = ctx.getImageData(0, 0, n, n);
+  const img = ctx.getImageData(0, 0, pixels, pixels);
   const fabric = ['linen', 'throw', 'rug'].includes(pattern);
-  for (let i = 0; i < n * n; i++) {
-    const weave = fabric && (i % 2 || Math.floor(i / n) % 2) ? -.055 : 0;
+  for (let i = 0; i < pixels * pixels; i++) {
+    const weave = fabric && (i % 2 || Math.floor(i / pixels) % 2) ? -.055 : 0;
     const light = 1 + weave + (random() - .61) * (fabric ? .146 : .058);
     for (let k = 0; k < 3; k++) img.data[4 * i + k] *= light;
   }
   ctx.putImageData(img, 0, 0);
   const result = new THREE.CanvasTexture(canvas);
+  if (detailed && pattern==='backsplash') {
+    result.name=pattern;
+    result.wrapS=result.wrapT=THREE.RepeatWrapping;
+  }
   result.colorSpace = THREE.SRGBColorSpace;
-  result.anisotropy = 4;
+  result.anisotropy = filtering;
   swatches.set(pattern, result);
   return result;
 }
@@ -133,21 +173,32 @@ function texture(pattern) {
 function finish(color, pattern = '', props = {}) {
   const key = color + pattern + JSON.stringify(props);
   if (!finishes.has(key)) {
+    const vertical=pattern==='veneer';
+    let map;
+    if (vertical) map=scan('veneer') || scan('timber',1,true);
+    if (pattern==='wood') map=scan('timber');
+    if (pattern==='linen') map=scan('linen',1.5);
+    if (pattern==='landscape') map=scan('landscape');
+    if (pattern==='saddle'||pattern==='herringbone') map=scan(pattern,1.35);
+    if (pattern==='stone') map=scan('marble',.64);
     const mat = new THREE.MeshStandardMaterial({
-      color, map: texture(pattern), roughness: .76, ...props,
+      color, map: map || texture(pattern), roughness: .76, ...props,
     });
-    if (pattern==='linen'||pattern==='throw'||pattern==='rug') {
-      Object.assign(mat,relief('linen',pattern==='rug'?.5:.32,pattern==='rug'?5:2));
+    if (map && (pattern==='saddle'||pattern==='herringbone')) {
+      mat.color.multiply(pattern==='saddle' ? new THREE.Color(2.38,3.29,4.9) : new THREE.Color(3.31,3.46,3.57));
+      Object.assign(mat,relief(pattern,pattern==='saddle' ? .44 : .67,1.35));
     }
-    if ((pattern==='wood'||pattern==='veneer') && scan('timber')) {
-      const vertical=pattern==='veneer';
-      mat.map=scan('timber',1,vertical);
-      mat.color.multiply(new THREE.Color(1.74,2.5,3.12));
+    if (pattern==='linen'||pattern==='throw'||pattern==='rug') {
+      if (map) mat.color.multiplyScalar(1.12);
+      Object.assign(mat,relief('linen',pattern==='rug' ? .58 : .42,pattern==='rug'?5:map?1.5:2));
+    }
+    if ((pattern==='wood'||vertical) && map) {
+      mat.color.multiply(map.name==='veneer' ? new THREE.Color(2.21,2.76,3.28) : new THREE.Color(1.74,2.5,3.12));
       mat.roughness=.51;
       Object.assign(mat,relief('timber',.6,1,vertical));
     }
     if (pattern==='stone') {
-      mat.roughness=.31;
+      mat.roughness=.25;
       Object.assign(mat,relief('plaster',.06));
     }
     finishes.set(key, mat);
@@ -161,8 +212,8 @@ const walnut = finish(0x9a6c4b, 'wood');
 const veneer = finish(0xae8058, 'veneer');
 const wood = finish(0x704937, 'wood');
 const brass = finish(0xc69c5c, '', { roughness: .34, metalness: .32 });
-const nickel = finish(0xbfc7c9, '', { roughness: .27, metalness: .28 });
-const metal = finish(0x878c8d, '', { roughness: .42, metalness: .23 });
+const nickel = finish(0xd1d4d3, detailed ? 'steel' : '', { roughness: .31, metalness: .70 });
+const metal = finish(0xa5a8a8, detailed ? 'steel' : '', { roughness: .39, metalness: .62 });
 const iron = finish(0x353331);
 const china = finish(0xfaf7ed, '', { roughness: .23 });
 const quartz = finish(0xf7f2e7, 'stone');
@@ -198,10 +249,10 @@ function taper(g, m, x, y, z, r1, r2, h) {
 }
 function profile(g, m, x, y, z, points) {
   const curve = points.map(([r, h]) => new THREE.Vector2(r, h));
-  return part(g, new THREE.LatheGeometry(curve, 24), m, x, y, z);
+  return part(g, new THREE.LatheGeometry(curve, detailed?48:24), m, x, y, z);
 }
 function ring(g, m, x, y, z, radius, gauge) {
-  return part(g, new THREE.TorusGeometry(radius, gauge, 6, 28), m, x, y, z);
+  return part(g, new THREE.TorusGeometry(radius, gauge, 6, detailed?64:28), m, x, y, z);
 }
 function contact(g, w, d, x = 0, y = .022, z = 0) {
   part(g,square,shadow,x,y,z,w*1.52,d*1.52).rotation.x = -pi/2;
@@ -210,10 +261,15 @@ function contact(g, w, d, x = 0, y = .022, z = 0) {
 // Move the outer vertices of a segmented box onto quarter-circle edges. The
 // softer version adds loft, border pinches and deliberately uneven corners.
 function soft(g, m, x, y, z, w, h, d, r = .04, puff = false) {
-  const segments = puff ? 9 : 5;
+  const upholstered = m.map?.name==='saddle' || m.map?.name==='herringbone';
+  const seat = upholstered && h < .2 && d > .25;
+  const back = upholstered && h > .4 && d < .2;
+  const segments = detailed ? (puff ? 15 : seat || back ? 11 : 9) : (puff ? 9 : 5);
   const shape = new THREE.BoxGeometry(w, h, d, segments, segments, segments);
   const p = shape.attributes.position;
-  r = Math.min(w * .48, h * .48, d * .48, r);
+  // Millimetres of edge easing on casework and a tighter stitched radius
+  // on upholstery. Leave the crown to the filling, not the corner radius.
+  r = Math.min(w * .48, h * .48, d * .48, r * (puff ? .60 : .34));
   const radius = new THREE.Vector3(w/2, h/2, d/2);
   const max = radius.clone().addScalar(-r), min = max.clone().negate();
   const v = new THREE.Vector3(), closest = new THREE.Vector3(), normal = new THREE.Vector3();
@@ -222,19 +278,32 @@ function soft(g, m, x, y, z, w, h, d, r = .04, puff = false) {
     // Concentrate the grid at the edges before rounding.
     for (const axis of ['x','y','z']) {
       const s = v[axis] / radius[axis];
-      if (Math.abs(s) > .99) v[axis] = Math.sign(s) * radius[axis];
+      if (detailed) {
+        const t = Math.abs(s)*segments;
+        const inside = puff ? 9 : seat || back ? 7 : 3;
+        v[axis] = Math.sign(s) * (t <= inside ? t/inside * max[axis] :
+          max[axis] + r*(t-inside)/(segments-inside));
+      } else if (Math.abs(s) > .99) v[axis] = Math.sign(s) * radius[axis];
       else if (Math.abs(s) > 1 - 3 / segments) v[axis] = Math.sign(s) * (radius[axis] - .3 * r);
       else v[axis] *= (radius[axis] - r) / (radius[axis] * (1 - 4 / segments));
     }
     closest.copy(v).clamp(min,max);
     normal.subVectors(v,closest).normalize();
     v.copy(closest).addScaledVector(normal, r);
-    if (puff) {
+    if (seat || back) {
+      // A slight crown between the sewn edges and a shallow pressure crease.
+      const u=v.x/radius.x, t=seat ? v.z/radius.z : v.y/radius.y;
+      const crown=(1-u*u)*(1-t*t)*(.016+.003*Math.sin(11*u+3*t));
+      if(seat && v.y>0) v.y+=crown;
+      if(back && v.z>0) v.z+=crown;
+    } else if (puff) {
       const u = v.x / radius.x, t = v.y / radius.y;
-      const loft = 1 + .61 * (1 - u*u) * (1 - t*t);
-      v.z *= loft;
-      v.y += .008 * u * t + .004 * Math.sin(5 * u) * t - .024 * t * u*u;
-      v.x += .004 * Math.sin(4 * t) * u - .013 * u * t*t;
+      const warp = Math.max(0,1-u*u), weft = Math.max(0,1-t*t);
+      const loft = .17 + 1.32 * Math.pow(warp * weft,.43);
+      const crease = .086*Math.sin(13*u+t)*t*t + .064*Math.cos(15*t-2*u)*u*u;
+      v.z *= loft + crease;
+      v.y += .005*u*t + .004*Math.sin(6*u)*t - .014*t*warp;
+      v.x += .004*Math.sin(5*t)*u - .013*u*weft;
     }
     const face = Math.floor(i / ((segments+1) ** 2));
     shape.attributes.uv.setXY(i, .5 + (face < 2 ? v.z / d : v.x / w),
@@ -242,7 +311,7 @@ function soft(g, m, x, y, z, w, h, d, r = .04, puff = false) {
     p.setXYZ(i,v.x,v.y,v.z);
     shape.attributes.normal.setXYZ(i,normal.x,normal.y,normal.z);
   }
-  if (puff) shape.computeVertexNormals();
+  if (puff || seat || back) shape.computeVertexNormals();
   return part(g, shape, m, x, y, z);
 }
 
@@ -270,24 +339,44 @@ function books(g, x, y, z) {
   }
 }
 
+// Tapered, creased leaf blades. The midrib arcs from the petiole to the
+// tip. Reuse a small set of bends rather than building a unique mesh per leaf.
+const leafShapes = [];
+function leafBlade(variant) {
+  if (leafShapes[variant]) return leafShapes[variant];
+  const blade = new THREE.PlaneGeometry(1,1,detailed ? 6 : 2,detailed ? 9 : 5);
+  const p = blade.attributes.position;
+  for(let i=0;i<p.count;i++) {
+    const u=p.getX(i)*2,t=p.getY(i)+.5;
+    const span=Math.pow(Math.sin(pi*t),.74)*(.34-.14*t);
+    const edge=span*(.31*Math.abs(u)+.11*Math.sin(7*t+variant)*u);
+    p.setXYZ(i, u*span+.034*Math.sin(6*t+variant)*t, t - .14*t*t,
+      (.43+.07*variant)*t*t - edge);
+  }
+  blade.computeVertexNormals();
+  return leafShapes[variant]=blade;
+}
+
 function plant(g, x, y, z, size) {
   if (y) contact(g,.422*size,.422*size,x,y+.002,z);
   const assembly = new THREE.Group();
   assembly.position.set(x,y,z);
   assembly.scale.setScalar(size);
   g.add(assembly);
-  taper(assembly, 0xe4d4bc, 0, .14, 0, .17, .131, .28);
-  drum(assembly, 0x594232, 0, .281, 0, .16, .007);
-  drum(assembly, 0xb7a584, 0, .262, 0, .171, .016);
-  const count = size < .7 ? 10 : 20;
+  const ceramic=finish(0xded2ba,'stone');
+  profile(assembly,ceramic,0,0,0,[[.118,0],[.125,.012],[.13,.024],[.16,.254],[.159,.272],[.151,.278],[.141,.275],[.14,.245]]);
+  drum(assembly,0x463328,0,.25,0,.144,.009);
+  const count = size < .7 ? 14 : 25;
   for (let i = 0; i < count; i++) {
-    const a = i * 2.4, u = Math.cos(a), v = Math.sin(a);
-    const h = .38 + .55 * (i / count), r = .18 - .125 * (i / count);
-    line(assembly, 0x557347, [0,.26,0],[u*r,h,v*r], .006);
-    const leaf = oval(assembly, [0x416248,0x789157,0x4e763e,0x254d34][i % 4],
-      u*(r+.063), h + .055, v*(r+.063), .068, .138, .018);
-    leaf.rotation.order = 'YXZ';
-    leaf.rotation.set(.55 + .85 * (1 - i / count), pi/2 - a, -.12 * Math.sin(i));
+    const a = i * 2.4, u = Math.cos(a), v = Math.sin(a), t=i/count;
+    const h = .328 + .472*t, r = .112 - .067*t;
+    line(assembly, 0x4c6933, [u*.022,.245,v*.022],[u*r,h,v*r], .005);
+    const color=[0x355827,0x597c34,0x3a661d,0x2a5119,0x769142][i%5];
+    const mat=finish(color,detailed?'leaf':'',{side:THREE.DoubleSide,roughness:.47});
+    const length=.175+.065*Math.sin(3.4*i)+.048*Math.sin(t*pi);
+    const leaf=part(assembly,leafBlade(i%4),mat,u*r,h,v*r,length,length,length);
+    leaf.rotation.order='YXZ';
+    leaf.rotation.set(.02+1.31*(1-t),pi/2-a,.25*Math.sin(i));
   }
 }
 
@@ -379,47 +468,87 @@ pieces.side = (g,w,d) => {
   lamp(g,0,.578,0,.895);
 };
 
+// Sewn welting follows the eased edges, with a narrow gap between seats.
+function welt(cushion,w,d,y,material) {
+  if(!detailed) return;
+  const path = new THREE.CurvePath();
+  const r=.028;
+  const corners = [[1,1],[-1,1],[-1,-1],[1,-1]];
+  let start, last;
+  for(const [index,[sx,sz]] of corners.entries()) {
+    const x=sx*(w*.5-r), z=sz*(d*.5-r);
+    for(let k=0;k<=5;k++) {
+      const a=pi*.5*(index+k/5);
+      const point=new THREE.Vector3(x+r*Math.cos(a),y,z+r*Math.sin(a));
+      if(last) path.add(new THREE.LineCurve3(last,point));
+      else start=point;
+      last=point;
+    }
+  }
+  path.add(new THREE.LineCurve3(last,start));
+  part(cushion,new THREE.TubeGeometry(path,120,.0028,5,true),material,0,0,0);
+}
+
 pieces.sofa = pieces.armchair = (g,w,d) => {
   const chair = w < 1.25;
-  const fabric = linen(chair ? 0xab7151 : 0xd6c6ad);
+  const fabric = chair ? (scan('saddle') ? finish(0xffffff,'saddle',{roughness:.53}) : linen(0x955532)) :
+    (scan('herringbone') ? finish(0xe1d7c4,'herringbone',{roughness:.94}) : linen(0xcabea9));
+  const cord = chair ? finish(0x633519) : finish(0xbbae98);
   const n = chair ? 1 : w > 2 ? 3 : 2;
-  const arm = Math.min(.147,w*.145);
+  const arm = Math.min(.119,w*.113);
   contact(g,w,d);
   for (const a of signs) for (const b of signs) {
-    taper(g,wood,a*w*.416,.092,b*d*.378,.039,.023,.184);
+    const x=a*(w*.5-.089), z=b*(d*.5-.088);
+    taper(g,wood,x,.084,z,.032,.021,.168);
+    drum(g,brass,x,.016,z,.022,.029);
+    contact(g,.107,.107,x,.024,z);
   }
-  soft(g, walnut, 0,.18,0,w-.042,.067,d-.06,.022);
-  soft(g, fabric, 0,.26,0,w,.131,d,.049);
-  soft(g, fabric, 0,.525,-d*.412,w,.596,d*.18,.058);
+  soft(g, walnut, 0,.17,0,w-.042,.052,d-.06,.017);
+  soft(g, fabric, 0,.244,0,w,.101,d,.029);
+  soft(g, fabric, 0,.512,-d*.424,w,.567,d*.15,.049);
   for (const side of signs) {
-    soft(g, fabric, side*(w-arm)*.5,.458,.05,arm,.383,d-.104,.05);
+    const x=side*(w-arm)*.5;
+    soft(g, fabric, x,.47,d*.073,arm,.394,d*.848,.034);
   }
   const pitch = (w-2*arm)/n;
   for (let i=0; i<n; i++) {
     const x = pitch * (i - (n-1)/2);
-    soft(g,fabric,x,.396,d*.096,pitch-.008,.172,d*.821,.071);
-    soft(g,fabric,x,.68,-d*.269,pitch-.005,.459,.18,.079).rotation.x = -.147;
+    const width=pitch-.009, depth=d*.821;
+    const seat=soft(g,fabric,x,.387,d*.096,width,.182,depth,.075);
+    welt(seat,width,depth,.068,cord);
+    welt(seat,width,depth,-.068,cord);
+    soft(g,fabric,x,.685,-d*.259,width,.428,.166,.102).rotation.x = -.156;
   }
   for (const s of signs) {
     if (chair && s > 0) continue;
-    const material = chair ? cream : s < 0 ? olive : clay;
-    contact(g,.46,.34,s*(w*.5-arm-.18),.485,-d*.084);
-    const cushion = soft(g,material,s*(w*.5-arm-.182),.637,-d*.084,.358,.363,.113,.05,true);
-    cushion.rotation.set(-.243,-s*.38,-s*.167);
+    const material = chair ? linen(0xd7c5a5) : s < 0 ? olive : clay;
+    contact(g,.46,.34,s*(w*.5-arm-.18),.48,-d*.084);
+    const cushion = soft(g,material,s*(w*.5-arm-.182),.639,-d*.084,.383,.367,.121,.05,true);
+    cushion.rotation.set(-.243,-s*.36,-s*.111);
   }
-  if (!chair) soft(g,cream,w*.5-arm-.423,.582,-d*.016,.42,.218,.117,.054,true).rotation.y = -.177;
+  if (!chair) soft(g,cream,w*.5-arm-.431,.566,d*.042,.432,.215,.124,.054,true).rotation.y = -.177;
 };
 
 pieces.coffee = (g,w,d) => {
   contact(g,w,d);
   for (const s of signs) {
-    soft(g,walnut,w*.305*s,.208,0,.116,.345,d*.71,.034);
+    const x=w*.364*s;
+    box(g,walnut,x,.367,0,.034,.058,d*.764);
+    for (const t of signs) {
+      const z=t*d*.345;
+      box(g,walnut,x,.206,z,.047,.383,.047).rotation.z=.055*s;
+      contact(g,.132,.132,x+s*.01,.024,z);
+    }
   }
-  soft(g,oak,0,.406,0,w,.077,d,.037);
+  soft(g,oak,0,.422,0,w,.046,d,.014);
+  box(g,walnut,0,.392,0,w*.94,.014,d*.89);
   books(g,-w*.214,.445,d*.074);
   plant(g,w*.245,.445,-d*.084,.35);
-  drum(g,brass,w*.047,.45,d*.151,.059,.009);
-  drum(g,china,w*.047,.487,d*.151,.041,.07);
+  const x=w*.047,z=d*.151;
+  drum(g,brass,x,.45,z,.059,.009);
+  profile(g,china,x,.455,z,[[.032,0],[.04,.014],[.042,.071],[.039,.072],[.036,.064],[.034,.035]]);
+  drum(g,0x4d2918,x,.516,z,.037,.003);
+  ring(g,china,x+.042,.493,z,.02,.004);
 };
 
 pieces.tv = (g,w,d) => {
@@ -485,9 +614,21 @@ pieces.plant = (g,w,d) => {
 
 pieces.art = (g,w,d,{variant=0}) => {
   const h = Math.min(.76,w*.79), back = -d*.5;
-  box(g,wood,0,1.55,back+.021,w,h,.04);
-  box(g,china,0,1.55,back+.043,w-.034,h-.034,.009);
-  box(g,finish(0xffffff,'print'+variant),0,1.55,back+.049,w-.117,h-.117,.005);
+  const y=1.62;
+  box(g,wood,0,y,back+.021,w,h,.04);
+  box(g,china,0,y,back+.043,w-.033,h-.033,.009);
+  for (const s of signs) {
+    box(g,wood,s*(w-.016)/2,y,back+.048,.016,h,.016);
+    box(g,wood,0,y+s*(h-.016)/2,back+.048,w-.032,.016,.016);
+  }
+  if (scan('landscape')) {
+    // Mount different windows onto one photographic print in each room.
+    const picture=new THREE.PlaneGeometry(w-.162,h-.162);
+    const uv=picture.attributes.uv;
+    const section=[.15,.26,.553][variant];
+    for(let i=0;i<uv.count;i++) uv.setXY(i,section+(uv.getX(i)-.5)*.25,.51+(uv.getY(i)-.5)*.21);
+    part(g,picture,finish(0xffffff,'landscape'),0,y,back+.049);
+  } else box(g,finish(0xffffff,'print'+variant),0,y,back+.049,w-.162,h-.162,.005);
 };
 
 function tap(g, x, y, z, high = true) {
@@ -497,13 +638,30 @@ function tap(g, x, y, z, high = true) {
     new THREE.Vector3(0,h,d*.43), new THREE.Vector3(0,h*.89,d*.84),
     new THREE.Vector3(0,h*.636,d)
   ]);
-  part(g,new THREE.TubeGeometry(path,14,.014,8,false),nickel,x,y,z);
+  part(g,new THREE.TubeGeometry(path,detailed ? 32 : 16,.012,detailed ? 16 : 8,false),nickel,x,y,z);
+  drum(g,metal,x,y+.005,z,.034,.01);
+  drum(g,nickel,x,y+h*.647,z+d,.017,.058);
+  drum(g,iron,x,y+h*.647-.026,z+d,.015,.011);
   drum(g,nickel,x,y+.026,z,.025,.052);
   line(g,nickel,[x,y+.042,z],[x+.075,y+.087,z],.011);
 }
 function pull(g,x,y,z,width,mat=iron) {
   box(g,mat,x,y,z+.035,width,.015,.014);
   for (const s of signs) box(g,mat,x+s*(width/2-.013),y,z+.016,.015,.015,.034);
+}
+
+// Recessed centre, separate rails and stiles, with pulls fixed on posts.
+function cabinetDoor(g,x,y,z,w,h,handleSide) {
+  const frame = 0xf1ebdc, inset = 0xe4decf;
+  const rail=Math.min(.056,w*.17,h*.21);
+  box(g,inset,x,y,z-.006,w,h,.013);
+  for (const s of signs) {
+    box(g,frame,x+s*(w-rail)/2,y,z+.004,rail,h,.016);
+    box(g,frame,x,y+s*(h-rail)/2,z+.004,w-2*rail,rail,.016);
+  }
+  const grip=x+handleSide*(w-rail)*.5, bottom=y-h/2+.058;
+  for(const dy of [.014,.122]) box(g,brass,grip,bottom+dy,z+.026,.011,.011,.031);
+  box(g,brass,grip,bottom+.068,z+.042,.012,.136,.012);
 }
 
 function cabinet(g, w, d, height, drawers = false, basin = false) {
@@ -556,12 +714,13 @@ function kitchenWall(g, w, d, y, hood = false) {
     box(wall,0xf9f4e9,w/2-depth,cabinetBottom+cabinetHeight/2,depth/2,.021,cabinetHeight-.01,turn-.017);
     box(wall,brass,w/2-depth-.02,cabinetBottom+.116,d/2-.055,.019,.14,.012);
   }
-  box(wall,0xe1dbce,0,cabinetBottom+cabinetHeight/2,z+depth/2,w-.004,cabinetHeight,depth-.016);
+  box(wall,0xd7d1c6,0,cabinetBottom+cabinetHeight/2,z+depth/2,w-.002,cabinetHeight,depth-.016);
+  box(wall,0xece5d8,0,2.246,z+depth/2,w-.002,.026,depth+.014);
+  box(wall,0xe8ddc9,0,cabinetBottom+.01,z+depth-.023,w-.002,.035,.022);
   const panels = w > .55 ? 2 : 1;
   for(let i=0;i<panels;i++) {
     const x = (i-(panels-1)/2)*w/panels;
-    box(wall,0xf9f4e9,x,cabinetBottom+cabinetHeight/2,z+depth,w/panels-.008,cabinetHeight-.01,.021);
-    box(wall,brass,x+(i? -1:1)*(w/panels/2-.047),cabinetBottom+.116,z+depth+.023,.012,.14,.019);
+    cabinetDoor(wall,x,cabinetBottom+cabinetHeight/2,z+depth,w/panels-.004,cabinetHeight-.005,i ? -1 : 1);
   }
   if (hood) {
     box(wall,nickel,0,cabinetBottom-.074,z+.231,w-.019,.138,.472);
@@ -582,15 +741,20 @@ function kitchen(g, w, d, { accessible, uppers=true, bare, variant }, type) {
     box(g,glass,0,h*.43,d/2+.031,w-.126,h*.446,.007);
     box(g,nickel,0,h*.876,d/2+.025,w-.02,.143,.055);
     box(g,iron,0,h*.879,d/2+.055,.193,.084,.009);
+    if (detailed) part(g,square,finish(0xffffff,'clock'),0,h*.879,d/2+.06,.153,.064);
     pull(g,0,h*.751,d/2+.046,w*.77,nickel);
     for (const a of signs) for (const b of signs) {
       const x = a*w*.227, z = b*d*.243;
       const radius = a===b ? .121 : .091;
-      ring(g,metal,x,h+.004,z,radius,.004).rotation.x = -pi/2;
-      ring(g,0xadb2ab,x,h+.004,z,radius-.013,.002).rotation.x = -pi/2;
-      drum(g,iron,a*w*(b===1 ? .223 : .364),h*.88,d/2+.077,.031,.051).rotation.x=pi/2;
+      ring(g,metal,x,h+.002,z,radius,.0015).rotation.x = -pi/2;
+      ring(g,0xadb2ab,x,h+.002,z,radius-.009,.0009).rotation.x = -pi/2;
+      const knob=a*w*(b===1 ? .223 : .364), y=h*.88;
+      drum(g,iron,knob,y,d/2+.056,.037,.009).rotation.x=pi/2;
+      drum(g,metal,knob,y,d/2+.074,.029,.035).rotation.x=pi/2;
+      drum(g,nickel,knob,y,d/2+.091,.027,.005).rotation.x=pi/2;
+      box(g,iron,knob,y+.019,d/2+.094,.003,.013,.0015);
     }
-    box(g,glass,0,h-.014,0,w-.018,.03,d+.007);
+    box(g,finish(0x20272b,'reflection',{roughness:.29}),0,h-.014,0,w-.018,.03,d+.007);
     return;
   }
   if (type==='dishwasher') {
@@ -610,7 +774,12 @@ function kitchen(g, w, d, { accessible, uppers=true, bare, variant }, type) {
   if (type==='counter' && w>.387 && w<.74 && !bare) {
     if (w < .61 && !variant) {
       soft(g,oak,0,h+.013,-d*.039,.337,.026,.235,.012).rotation.y=.138;
-      for(let i=0;i<3;i++) oval(g,i ? 0xd79631 : 0x8eae54,(i-1)*.086,h+.07,-.058+.036*(i%2),.047,.046,.044);
+      for(let i=0;i<3;i++) {
+        const x=(i-1)*.086,z=-.058+.036*(i%2);
+        oval(g,i ? 0xd58c1e : 0x8eae54,x,h+.07,z,.045,.045,.043);
+        line(g,wood,[x,h+.111,z],[x+.004,h+.12,z],.002);
+        contact(g,.09,.09,x,h+.027,z);
+      }
       plant(g,-w*.27,h,-d*.323,.316);
     } else {
       plant(g,-w*.224,h,-d*.194,.41);
@@ -632,8 +801,7 @@ pieces.fridge = (g,w,d,{uppers=true}) => {
     const upper = mounted(g);
     box(upper,0xe1dbce,0,2.063,-.049,w-.006,.341,d-.104);
     for (const s of signs) {
-      box(upper,0xf9f4e9,s*w*.25,2.063,z-.093,w*.5-.008,.336,.023);
-      box(upper,brass,s*.056,1.997,z-.065,.012,.14,.019);
+      cabinetDoor(upper,s*w*.25,2.063,z-.093,w*.5-.005,.336,-s);
     }
   }
   box(g,metal,0,.93,-.047,w-.014,1.847,d-.094);
@@ -723,13 +891,15 @@ pieces.vanity = (g,w,d,{ accessible }) => {
   drum(g,nickel,0,h+rise-.04,back+.044,.027,.088);
   const upper = mounted(g), mirror = Math.min(w*.933,.799);
   box(upper,walnut,0,1.494,back+.029,mirror,1.012,.041);
-  box(upper,finish(0xf4ffff,'reflection',{roughness:.21}),0,1.494,back+.054,mirror-.039,.969,.016);
+  box(upper,finish(0xd4dbd9,'',{roughness:.16,metalness:.87}),0,1.494,back+.054,mirror-.039,.969,.016);
   box(upper,brass,0,2.098,back+.054,mirror*.714,.123,.084);
   box(upper,glowing,0,2.098,back+.098,mirror*.693,.103,.055);
   if (w>.776 && !accessible) {
     plant(g,-w*.369,h-.013,-.039,.289);
     drum(g,0x789078,w*.36,h+.052,.023,.039,.141);
     drum(g,nickel,w*.36,h+.132,.023,.014,.041);
+    drum(g,iron,w*.36,h+.162,.023,.006,.024);
+    box(g,nickel,w*.36-.016,h+.175,.023,.052,.007,.013);
   }
 };
 pieces.toilet = (g,w,d,{ accessible }) => {

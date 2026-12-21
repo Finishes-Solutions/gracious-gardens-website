@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const assets=fileURLToPath(new URL('../site/assets/', import.meta.url));
 await mkdir(assets+'plans',{recursive:true});
-const browser=await chromium.launch({channel:'chrome'});
+const browser=await chromium.launch({channel:'chrome',args:process.platform==='darwin'?['--disable-gpu-compositing']:[]});
 try {
-  const page=await browser.newPage({viewport:{width:1440,height:1300},reducedMotion:'reduce'});
+  // Use the phone materials and a 1x canvas for predictable map dimensions.
+  const page=await browser.newPage({hasTouch:true,viewport:{width:1440,height:1300},reducedMotion:'reduce'});
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/') return route.fulfill({contentType:'text/html',body:
@@ -20,6 +21,8 @@ try {
   await page.goto('http://localhost/');
   const codes=await page.evaluate(async()=>{
     const {createWorld}=await import('/assets/apartment-scene.js');
+    const {loadMap}=await import('/assets/quality.js');
+    await loadMap('woodland');
     window.data=await import('/assets/housing.js');
     window.stage=document.querySelector('section');
     window.world=createWorld(stage,()=>{},()=>window.lost=true);
@@ -42,7 +45,7 @@ try {
         // All overhead maps are saved in the architect's original handedness.
         route.unit={...data.apartments.find(u=>u.code===route.code),row:-1,col:1};
       }
-      world.show(route);
+      world.show(route,{still:true});
       if(route.code) world.tool('top');
       const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
       await frame();

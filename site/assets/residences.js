@@ -4,12 +4,32 @@ import * as T from './three.js';
 // upper-left bay (C) is at the east end of the north wing. Dimensions in m.
 const height = 3.20;
 const signs = [-1, 1];
-export function buildResidence() {
+export function buildResidence(finishes={}) {
   const group = new T.Group();
   const cube = new T.BoxGeometry();
   const m = new T.MeshStandardMaterial({ roughness: .81 });
   const glazing = new T.MeshStandardMaterial({ roughness: .18, metalness: .24 });
-  const batches = new Map([[m, []], [glazing, []]]);
+  // Project the same brick courses across differently sized, instanced
+  // walls. Default box UVs would stretch each scan to fill a whole wing.
+  function wallFinish(repeat) {
+    const material=new T.MeshStandardMaterial({roughness:.86});
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>', `
+        #include <uv_vertex>
+        #ifdef USE_MAP
+          vec3 wall=(instanceMatrix*vec4(position,1.)).xyz;
+          vMapUv=vec2(abs(normal.x)>.5 ? wall.z : wall.x,wall.y)/${repeat};
+          #ifdef USE_NORMALMAP
+            vNormalMapUv=vMapUv;
+          #endif
+        #endif`);
+    };
+    material.customProgramCacheKey=()=>repeat;
+    return material;
+  }
+  finishes.brick=wallFinish('vec2(1.55,1.5)');
+  finishes.plaster=wallFinish('vec2(2.7)');
+  const batches = new Map([[m, []], [glazing, []], [finishes.brick,[]], [finishes.plaster,[]]]);
   const temp = new T.Object3D();
   const cast = 0xb9b4a9, brick = 0x786f6a, siding = 0x676567, cream = 0xe2dacc;
   const white = 0xfbf7ec, cedar = 0xb27347, rail = 0x323631, frame = 0x4f5052;
@@ -18,6 +38,8 @@ export function buildResidence() {
     temp.scale.set(w, h, d);
     temp.rotation.z = rotation;
     temp.updateMatrix();
+    if (color===brick) mat=finishes.brick;
+    else if (color===siding || color===cream) mat=finishes.plaster;
     batches.get(mat).push([temp.matrix.clone(),color]);
   }
   // Direction of the wall normal, distance outwards, position along the wall.
@@ -101,9 +123,12 @@ export function buildResidence() {
   for (const a of signs) for (const b of signs) {
     const p=(x,z,y=0)=>[a*x,9.7+y,b*z];
     function poly(...points) {
+      const normal = new T.Triangle(...points.slice(0,3).map(v=>new T.Vector3(...v))).getNormal(new T.Vector3());
+      const alongX=Math.abs(normal.z)>Math.abs(normal.x);
+      const rise=Math.max(.15,Math.hypot(normal.x,normal.z));
       for(let i=2;i<points.length;i++) for(const v of [points[0],points[i-1],points[i]]) {
         vertices.push(...v);
-        uvs.push(v[0]*.42,v[2]*.42);
+        uvs.push((alongX?v[0]:v[2])/8,v[1]/(rise*5.25));
       }
     }
     const outer = p(15.28,13.38), shoulder=p(9.95,13.38), step=p(9.95,12.52);
@@ -138,7 +163,9 @@ export function buildResidence() {
   const map=new T.CanvasTexture(tile);
   map.wrapS=map.wrapT=T.RepeatWrapping;
   map.colorSpace=T.SRGBColorSpace;
+  map.repeat.set(3.36,2.21);
   const top=new T.Mesh(roof,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.92}));
+  finishes.roof=top.material;
   top.receiveShadow=top.castShadow=true;
   group.add(top);
   return group;

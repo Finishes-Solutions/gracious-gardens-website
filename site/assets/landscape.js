@@ -1,8 +1,10 @@
+import { detailed, loadMap } from './quality.js';
+
 // Illustrative grounds. All dimensions are metres in the building's coordinate system.
 export function buildLandscape({ box, face, random, scale }) {
   const grass = 4, leaves = 5, concrete = 7, asphalt = 8, bark = 10;
-  const turf = [111, 135, 62], cement = [202, 197, 180], curb = [184, 179, 165];
-  const white = [234, 232, 215], mulch = [82, 63, 47];
+  const turf = [94, 125, 63], cement = [202, 197, 180], curb = [184, 179, 165];
+  const white = [234, 232, 215], mulch = [70, 51, 40];
   const tau = Math.PI * 2;
   const range = (low, high) => low + random() * (high - low);
   const tint = (color, amount) => scale(color, amount).map(c => Math.min(255, c));
@@ -44,7 +46,7 @@ export function buildLandscape({ box, face, random, scale }) {
   }
 
   // Parking court and central green. Concentric radii share the same corner centres.
-  patch([95, 120, 57], grass, 0, -.24, 0, 400, 400);
+  patch([81, 111, 55], grass, 0, -.24, 0, 400, 400);
   const lot = perimeter(29.6, 26.9, 12.1, -.20);
   fill([75, 77, 78], asphalt, lot);
   const outer = perimeter(29.6, 26.9, 12.1, -.07);
@@ -53,7 +55,15 @@ export function buildLandscape({ box, face, random, scale }) {
   band(curb, concrete, perimeter(29.8, 27.1, 12.3, -.07), perimeter(29.8, 27.1, 12.3, -.24), true);
 
   const lawn = perimeter(16.32, 13.62, 3.32, -.06);
-  fill(turf, grass, lawn);
+  // Alternating light catches the nap of each mower pass. The round
+  // corners and side strips lie beyond the straight 26 metre run.
+  for (let i = 0; i < 20; i++) {
+    patch(tint(turf, i % 2 ? .98 : 1.025), grass, (i - 9.5) * 1.3, -.06, 0, 1.3, 27.24);
+  }
+  for (let i = 0; i < lawn.length; i++) {
+    const a = lawn[i], b = lawn[(i + 1) % lawn.length];
+    if (a[0] * b[0] > 0) face(turf, grass, [Math.sign(a[0]) * 13, -.06, 0], b, a);
+  }
   const edge = perimeter(16.32, 13.62, 3.32, -.025);
   band(curb, concrete, lawn, edge);
   band(cement, concrete, edge, perimeter(16.47, 13.77, 3.47, -.025));
@@ -121,135 +131,138 @@ export function buildLandscape({ box, face, random, scale }) {
     for (const t of signs) patch(mulch, 0, t * 6.9, -.042, s * 8.65, 10.55, 2.26);
   }
 
-  // A crown has a ragged, dark interior and many small leaf sprays silhouetted
-  // against the sky. Cupped facets and tapered tips keep it porous in projection.
-  function spray(x, y, z, r, h, color, count) {
-    const top = [x, y + h * .67, z], base = [x, y - h * .78, z];
-    const rim = Array.from({ length: 9 }, (_, i) => {
-      const a = tau * i / 9, radius = r * range(.61, .84);
-      return [x + Math.cos(a) * radius, y + h * range(-.31, .34), z + Math.sin(a) * radius];
-    });
-    for (let i = 0; i < rim.length; i++) {
-      const a = rim[i], b = rim[(i + 1) % rim.length];
-      face(tint(color, range(.58, .82)), leaves, a, b, top);
-      face(tint(color, range(.42, .59)), leaves, b, a, base);
+  // Orthographic plant renders occupy a 4 × 4 texture. A pair of triangles
+  // carries the UV and a light gradient in place of its vertex colours.
+  function foliage(tile, x, y, z, w, h, angle, lean, shade, light) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const flip = random() < .5;
+    const p = (u, v) => {
+      const side = (u - .5) * w, offset = (1 - v) * lean;
+      return [x + c * side - s * offset, y + h * (1 - v), z + s * side + c * offset,
+        (tile % 4 + (flip ? 1 - u : u)) * 63.75, (Math.floor(tile / 4) + v) * 63.75,
+        light + v * (shade - light)];
+    };
+    face(null, 13, p(0, 0), p(0, 1), p(1, 1), p(1, 0));
+  }
+
+  // Angled and staggered sprays give parallax from the sides and from
+  // above. Solid leaves inside the crown cast dappled shadows on the lawn.
+  function crown(x, y, z, w, h) {
+    const angle = random() * tau;
+    for (let i = 0; i < 3; i++) {
+      const a = angle + i * tau / 3;
+      const d = w * .11;
+      foliage(8 + i % 2, x - d * Math.sin(a), y - h * .55, z + d * Math.cos(a),
+        w, h * range(.94, 1.12), a, h * range(.12, .46), 110, range(211, 255));
     }
-    for (let i = 0; i < count; i++) {
-      const a = 2.4 * i + random() * .6, c = Math.cos(a), s = Math.sin(a);
-      const v = range(-.8, 1), d = Math.sqrt(1 - v * v) * range(.8, 1.16);
-      const dx = c * d * r, dz = s * d * r;
-      const w = r * range(.075, .205);
-      const start = [x + dx * .43, y + v * h * .45, z + dz * .43];
-      const mid = [x + dx * .8 - w * s, y + h * (v * .7 + range(-.2, .24)), z + dz * .8 + w * c];
-      const tip = [x + dx, y + v * h, z + dz];
-      face(tint(color, (.96 + .24 * v) * range(.74, 1.16)), leaves, start, mid, tip);
+    for (let i = 0; i < 16; i++) {
+      const a = 2.4 * i, dx = Math.cos(a) * w, dz = Math.sin(a) * w;
+      const height = y + h * range(-.21, .34);
+      face(tint([58, 85, 38], range(.74, 1.14)), leaves, [x, y, z],
+        [x + .26 * dx, height, z + .26 * dz],
+        [x + .2 * dx - .09 * dz, height - h * .12, z + .2 * dz + .09 * dx]);
     }
   }
 
   function tree(x, z, height) {
-    const wood = [98, 80, 60];
-    // Low, light canopies keep the building visible throughout the orbit.
-    const lean = range(-.19, .19);
-    const trunk = [x + lean, height * .62, z];
-    const trunkBase = [x, -.07, z];
-    const bedPoint = i => [x + Math.cos(tau * i / 16) * .43, -.044, z + Math.sin(tau * i / 16) * .43];
-    for (let i = 0; i < 16; i++) face(mulch, 0, [x, .09, z], bedPoint(i), bedPoint(i + 1));
-    const branch = (a, b, w) => {
-      const offset = (p, dx, dz) => [p[0] + dx, p[1], p[2] + dz];
-      for (const sign of signs) {
-        const p = w * sign;
-        face(wood, bark, offset(a, p, -p), offset(a, p, p), offset(b, p * .4, p * .4), offset(b, p * .4, -p * .4));
-        face(wood, bark, offset(a, p, p), offset(a, -p, p), offset(b, -p * .4, p * .4), offset(b, p * .4, p * .4));
+    const wood = [94, 83, 68];
+    const bedPoint = i => [x + Math.cos(tau * i / 24) * .43, -.05, z + Math.sin(tau * i / 24) * .43];
+    for (let i = 0; i < 24; i++) face(mulch, 0, [x, .015, z], bedPoint(i), bedPoint(i + 1));
+    const branch = (a, b, r, tip) => {
+      const edge = (p, radius, i) => [p[0] + radius * Math.cos(tau * i / 8), p[1], p[2] + radius * Math.sin(tau * i / 8)];
+      for (let i = 0; i < 8; i++) {
+        face(wood, bark, edge(a, r, i), edge(a, r, i + 1), edge(b, tip, i + 1), edge(b, tip, i));
       }
     };
-    branch(trunkBase, trunk, .098);
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.4;
-      const spread = height * (.30 - i * .018);
-      const tip = [trunk[0] + Math.cos(a) * spread, height * (.65 + i * .029), z + Math.sin(a) * spread];
-      const level = .29 + .025 * i;
-      const origin = [x + lean * level / .62, height * level, z];
-      branch(origin, tip, .031);
-      const color = tint([105, 137, 50], range(.72, 1.04));
-      const r = height * range(.105, .16);
-      spray(...tip, r, r * 1.2, color, 85);
-      for (const s of signs) {
-        const sprig = [tip[0] + r * Math.cos(a + s), tip[1] + r * range(-.7, .85), tip[2] + r * Math.sin(a + s)];
-        spray(...sprig, r * .58, r * .8, tint(color, range(.89, 1.17)), 39);
-      }
+    const lean = range(-.14, .14);
+    const trunk = [x + lean, height * .58, z];
+    branch([x, -.06, z], trunk, .089, .035);
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4 + lean * 8;
+      const spread = height * (.28 - i * .018) * range(.82, 1.12);
+      const tip = [trunk[0] + Math.cos(a) * spread, height * (.57 + i * .023), z + Math.sin(a) * spread];
+      const level = .31 + .021 * i;
+      const origin = [x + lean * level / .58, height * level, z];
+      const fork = [origin[0] + .64 * (tip[0] - origin[0]), origin[1] + .46 * (tip[1] - origin[1]),
+        origin[2] + .64 * (tip[2] - origin[2])];
+      branch(origin, fork, .034, .021);
+      branch(fork, tip, .021, .009);
+      crown(...tip, height * range(.26, .41), height * range(.24, .36));
     }
   }
 
+  // Staggered foundation planting. Clipped shrubs behind lower ferns,
+  // flowering perennials and fine grass at the sidewalk edge.
+  function border(x, z, size, species) {
+    const angle = random() * tau;
+    for (let i = 0; i < 3; i++) {
+      const a = angle + i * tau / 3;
+      const h = size * range(.78, 1.12);
+      foliage(species, x, -.05, z, size * (species < 14 ? 1.75 : 1.23), h, a, h * .42, 133, 255);
+    }
+  }
   for (const s of signs) {
     for (const t of signs) {
-      tree(s * 14.7, t * 8.4, range(3.4, 4.65));
+      tree(s * 14.7, t * 8.4, range(4, 4.85));
       for (let i = 0; i < 14; i++) {
-        const x = s * (2.21 + i * .74), z = t * range(8.79, 9.05);
-        const r = range(.38, .57);
-        const foliage = i % 4 === 2 ? [112, 136, 60] : [71, 102, 51];
-        spray(x, r * .72, z, r, r * 1.14, foliage, 92);
+        const x = s * (2.15 + i * .74), z = t * range(8.73, 8.97);
+        const size = range(.7, 1.05);
+        crown(x, size * .4, z, size * 1.51, size * 1.12);
+        border(x, z + t * .12, size * .76, i % 5 === 2 ? 15 : 11);
       }
       for (let i = 0; i < 10; i++) {
-        const r = range(.33, .53);
-        spray(s * 11.94, r * .72, t * (.4 + i * .83), r, r * 1.22, [74, 103, 53], 88);
+        const x = s * 11.94, z = t * (.4 + i * .83);
+        crown(x, .42, z, range(1.12, 1.38), range(.8, 1.15));
+        border(x, z, .7, 10);
+      }
+      for (let i = 0; i < 28; i++) {
+        const x = s * (1.87 + i * .37), z = t * range(9.35, 9.58);
+        border(x, z, range(.25, .46), i % 5 < 2 ? 10 : 14);
+        if (i % 7 < 4) border(x, z + .13 * t, range(.26, .42), 12 + i % 2);
+      }
+      for (let i = 0; i < 18; i++) {
+        border(s * range(12.22, 12.4), t * (.24 + i * .445), range(.2, .42), i % 3 ? 14 : 12);
       }
     }
   }
 
-  // Fine ornamental grasses lining the walk. The lower blades lie outwards,
-  // the taller stalks catch the sun and retain colour in the planting bed.
-  function grassClump(x, z, size) {
-    for (let i = 0; i < 35; i++) {
-      const a = i * 2.4, c = Math.cos(a), s = Math.sin(a), d = random();
-      const dx = c * d * size, dz = s * d * size;
-      const base = [x + dx * .33, -.044, z + dz * .33];
-      const tip = [x + dx, size * (1.43 - .94 * d) * range(.75, 1.33), z + dz];
-      const mid = [x + dx * .67 + .028 * s, tip[1] * .69, z + dz * .67 - .028 * c];
-      face(tint([164, 165, 66], range(.65, 1.2)), leaves, base, mid, tip);
-    }
+  // Mixed canopy above a lower, irregular belt of saplings. Keep the
+  // woodland clear of the access roads as they curve out of sight.
+  const aspect = [.34, .40, .37, .49, 1.27, .91, .93, .64];
+  for (let i = 0; i < 420; i++) {
+    const understory = i >= 250;
+    const angle = tau * (understory ? (i - 250 + random()) / 170 : (i + random()) / 250);
+    const distance = understory ? range(42, 51) : range(46, 71);
+    const x = Math.cos(angle) * distance, z = Math.sin(angle) * distance;
+    const horizon = 1.5 * Math.sin(angle * 6) + Math.cos(angle * 17);
+    const tile = understory ? 4 + Math.floor(random() * 4) : Math.floor(random() * 8);
+    const h = understory ? range(3.8, 8.1) : range(10.5, 16.6) + horizon + (tile < 4 ? 2 : 0);
+    const w = h * aspect[tile] * range(.82, 1.27);
+    const along = Math.abs(x);
+    const fromRoad = Math.abs(z - Math.sign(x) * roadCenter(along)) / Math.hypot(1, roadSlope(along));
+    if (along >= 29.6 && fromRoad < 3.65 + w * .22) continue;
+    foliage(tile, x, -h * (understory ? .39 : .13), z, w, h, angle + tau / 4, 0, 62, range(178, 255));
   }
-  for (const s of signs) {
-    for (const t of signs) {
-      for (let i = 0; i < 22; i++) {
-        grassClump(s * (1.84 + i * .48), t * range(9.41, 9.63), range(.12, .31));
-      }
-      for (let i = 0; i < 10; i++) {
-        grassClump(s * range(12.26, 12.42), t * (.44 + i * .76), range(.12, .26));
-      }
+  // A separate tree line behind each bend hides the end of the road.
+  for (const sign of signs) {
+    for (let i = 0; i < 54; i++) {
+      const a = range(.17, .67);
+      const d = range(75, 88);
+      const h = range(10, 19);
+      foliage(4 + i % 4, sign * d * Math.cos(a), -h * .36, sign * d * Math.sin(a),
+        h * range(.95, 1.5), h, a + tau / 4, 0, 62, range(186, 239));
     }
-  }
-
-  // Only the distant tree line uses an atlas. Each spruce stands in its own
-  // vertical plane tangential to the orbit. RGB carries texture U, V and tint.
-  for (let i = 0; i < 560; i++) {
-    const understory = i >= 380;
-    const angle = tau * (understory ? (i - 380 + random()) / 180 : (i + random()) / 380);
-    const distance = understory ? range(43, 49) : range(46, 68);
-    const x = Math.cos(angle), z = Math.sin(angle);
-    const horizon = Math.sin(angle * 10) + Math.cos(angle * 17);
-    const h = understory ? range(2.2, 6.3) : range(8.5, 16.5) + horizon;
-    const radius = h * (understory ? range(.42, .71) : range(.18, .33));
-    const profile = Math.floor(random() * 8);
-    const light = range(175, 255);
-    const along = Math.abs(x * distance);
-    const fromRoad = Math.abs(z * distance - Math.sign(x) * roadCenter(along)) / Math.hypot(1, roadSlope(along));
-    if (along >= 29.6 && fromRoad < 3.65 + radius * .5) continue;
-    const p = (u, v) => {
-      const side = radius * (u * 2 - 1);
-      return [x * distance - z * side, h * (1 - v) - .45, z * distance + x * side,
-        255 * (profile + u * .98 + .01) / 8, v * 252 + 1, light];
-    };
-    face([0, 0, 0], 13, p(0, 0), p(0, 1), p(1, 1), p(1, 0));
   }
 }
 
-// The distant woods need needle-scale silhouettes but are never approached by
-// the orbit camera. Grow eight different profiles once, then reuse the atlas.
+// Shared procedural fallback for the view through apartment windows and the orbit.
 export function woodlandSheet() {
   const sheet = document.createElement('canvas');
-  sheet.width = 1024;
-  sheet.height = 256;
+  const density = detailed ? 2 : 1;
+  sheet.width = 1024 * density;
+  sheet.height = 256 * density;
   const ctx = sheet.getContext('2d');
+  ctx.scale(density,density);
   let seed = 121;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function stroke(color, width, x, y, dx, dy) {
@@ -296,12 +309,32 @@ export function woodlandSheet() {
   return sheet;
 }
 
-export function bindWoodland(gl, program) {
-  const sheet=woodlandSheet();
-  gl.activeTexture(gl.TEXTURE2);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.generateMipmap(gl.TEXTURE_2D);
+export function bindWoodland(gl, program, redraw) {
+  const texture = gl.createTexture();
+  function upload(sheet) {
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    // Premultiply before mip generation to preserve leaf colour at a distance.
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  // A small procedural sheet is usable immediately and remains if offline.
+  const fallback = woodlandSheet();
+  const atlas = document.createElement('canvas');
+  atlas.width = atlas.height = 512;
+  const ctx = atlas.getContext('2d');
+  for (let i = 0; i < 16; i++) {
+    ctx.drawImage(fallback, (i % 8) * fallback.width / 8, 0, fallback.width / 8, fallback.height * (i < 8 ? 1 : .72),
+      (i % 4) * 128, Math.floor(i / 4) * 128, 128, 128);
+  }
+  upload(atlas);
   gl.uniform1i(gl.getUniformLocation(program, 'woodland'), 2);
+  loadMap(detailed ? 'woodland-hd' : 'woodland').then(image => {
+    if (!image || gl.isContextLost()) return;
+    upload(image);
+    redraw?.();
+  });
 }
