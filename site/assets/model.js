@@ -47,7 +47,7 @@ function mount(root) {
   const target = { ...view };
   const duration = 20000;
   let flight, pointer, manual = false;
-  let frame = 0, lastTime = 0;
+  let frame = 0, lastTime = 0, moved = false;
   let inView = false;
   const events = new AbortController();
   const { signal } = events;
@@ -84,6 +84,8 @@ function mount(root) {
 
   function draw(time) {
     frame = 0;
+    const continuing = moved;
+    moved = false;
     if (!inView || explorer.open) return;
     if (!render) {
       try {
@@ -94,7 +96,11 @@ function mount(root) {
       if (!render) return unmount();
       resize();
     }
-    const dt = clamp(time - lastTime, 0, 100);
+    // Smooth over a brief stall or a rest between moves. When consecutive
+    // frames are slow, as without a graphics card, keep to real time so
+    // opening the floors never takes minutes.
+    const elapsed = time - lastTime;
+    const dt = continuing && elapsed > 400 ? elapsed : clamp(elapsed, 0, 100);
     lastTime = time;
     const playing = flight && !flight.paused;
     if (playing) fly(dt);
@@ -127,7 +133,8 @@ function mount(root) {
       else if (!expanded) sections.idle();
       floors.hidden = revealTime<.92 || !expanded;
     }
-    if (moving || goal!==revealTime || (flight && !flight.paused)) redraw();
+    moved = moving || goal!==revealTime || !!flight && !flight.paused;
+    if (moved) redraw();
   }
 
   function takeControl() {
@@ -188,7 +195,7 @@ function mount(root) {
       explode.disabled = true;
       caption.textContent = 'Preparing floors…';
       try {
-        const { createCutaway } = await import('./cutaway.js?v=4');
+        const { createCutaway } = await import('./cutaway.js?v=5');
         if (signal.aborted) return;
         sections = createCutaway(floors);
         sections.canvas.addEventListener('webglcontextlost',fallback,{once:true,signal});

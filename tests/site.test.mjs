@@ -15,7 +15,10 @@ const missing = '/missing/nested-page';
 const file = path => path === '/' ? 'index.html' : path.slice(1);
 // GitHub's runner draws WebGL on the CPU, which can block a page for several
 // seconds. Wait longer there. Every assertion stays the same.
-const patience = process.env.CI ? 45000 : 4000;
+const patience = process.env.CI ? 90000 : 4000;
+// The tour redraws without a break, so clicks never get a turn at full size
+// there. Its control tests use a small canvas. Sharpness has its own test.
+const continuous = { smallModel: !!process.env.CI };
 let browser;
 before(async () => {
   // Headless Chrome on macOS can lose the display compositor while the
@@ -26,7 +29,7 @@ before(async () => {
 after(async () => { await browser?.close(); });
 
 // Replay the shipped files and security headers. Never send analytics or contact requests.
-async function visit(t, path, width = 390, mode = 'enabled', options = {}) {
+async function visit(t, path, width = 390, mode = 'enabled', { smallModel, ...options } = {}) {
   const page = await browser.newPage({
     viewport: { width, height: width > 900 ? 768 : 844 },
     ...options,
@@ -43,6 +46,11 @@ async function visit(t, path, width = 390, mode = 'enabled', options = {}) {
     const error = url.pathname === missing;
     const name = error ? config.responseOverrides['404'].rewrite.slice(1) : file(url.pathname);
     if (!existsSync(site + name)) return route.fulfill({ status: 404 });
+    if (smallModel && name === 'assets/quality.js') {
+      const code = read(name).replace('4096 * 2160', '320 * 180');
+      assert.notEqual(code, read(name));
+      return route.fulfill({ body: code, contentType: 'text/javascript', headers: config.globalHeaders });
+    }
     return route.fulfill({
       path: site + name, headers: config.globalHeaders,
       status: error ? config.responseOverrides['404'].statusCode : 200
@@ -536,8 +544,35 @@ test('rotating a cutaway, floor or apartment keeps the scale set by the wheel',a
   }
 });
 
+test('slow frames open the floors on time and a rested model still glides',async t=>{
+  const page=await visit(t,'/#building',1366,'enabled',continuous);
+  if (!await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))) {
+    return t.skip('This browser does not support WebGL 2');
+  }
+  await page.evaluate(()=>{
+    const native=requestAnimationFrame;
+    window.wait=600; window.frameCount=0;
+    window.requestAnimationFrame=callback=>setTimeout(()=>native(time=>{frameCount++; callback(time);}),wait);
+  });
+  const button=name=>page.getByRole('button',{name,exact:true});
+  await page.locator('.model-view.is-drawn').waitFor();
+  await button('Explode building').click();
+  await page.waitForFunction(()=>!document.querySelector('.explode').disabled);
+  await page.evaluate(()=>{frameCount=0;});
+  await page.locator('.floor-links a').first().waitFor({timeout:Math.max(12000,patience)});
+  const opened=await page.evaluate(()=>frameCount);
+  assert.ok(opened<=8,'floors took '+opened+' slow frames');
+  if (process.env.CI) return;
+  await page.waitForTimeout(3000);
+  await page.evaluate(()=>{wait=0; frameCount=0;});
+  await button('Rotate building left').click();
+  await page.waitForTimeout(1200);
+  const glided=await page.evaluate(()=>frameCount);
+  assert.ok(glided>10,'the turn took only '+glided+' frames');
+});
+
 test('clicking a rotated floor in full screen enters the matching apartment list',async t=>{
-  const page=await visit(t,'/#building',1366,'enabled');
+  const page=await visit(t,'/#building',1366,'enabled',continuous);
   if (!await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))) {
     return t.skip('This browser does not support WebGL 2');
   }
@@ -650,7 +685,7 @@ test('phones avoid desktop maps and a missing desktop scan falls back to compact
 });
 
 test('the camera tour pauses, resumes and hands control back on manual input', async t => {
-  const page = await visit(t, '/', 1366);
+  const page = await visit(t, '/', 1366, 'enabled', continuous);
   if (!await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) {
     return t.skip('This browser does not support WebGL 2');
   }

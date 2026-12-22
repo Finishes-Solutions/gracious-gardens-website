@@ -1,7 +1,7 @@
 // Loaded only when the visitor opens the building. The apartments, furniture
 // and access stairs are the same cached geometry used in the floor explorer.
 import * as T from './three.js';
-import { floorDiameter, getFloor } from './apartment-scene.js?v=10';
+import { floorDiameter, getFloor } from './apartment-scene.js?v=11';
 import { floorUnits } from './housing.js';
 import { desktop } from './quality.js';
 

@@ -239,7 +239,7 @@ export function createWorld(stage, onSelect, onLoss) {
   const fill=new T.PointLight(0xffedcf,.38,4,1.65);
   scene.add(base,ceiling,outdoors,fill);
   let state, object, neighborhood, unit, frame=0, last=0, active=false, walk=false;
-  let handedness=1, liftStarted=0;
+  let handedness=1, liftStarted=0, gliding=false;
   const siteAngle=()=> height>width*1.38 ? 1.49 : width<500 ? Math.atan(height/width) : .47;
   let yaw=0, pitch=0, width=1, height=1, frameSpan=1, labels=[], home, current, goal;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -431,6 +431,10 @@ export function createWorld(stage, onSelect, onLoss) {
     frame=0;
     if (!active) return;
     const dt=clamp((time-last)/1000,1/120,.05);
+    // Finish a camera move on time when its frames are slow. Walking keeps
+    // the short step so it never skips past a wall.
+    const glide=gliding && time-last>400 ? (time-last)/1000 : dt;
+    gliding=false;
     last=time;
     if (walk) {
       yaw=walker.advance(walkCamera.position,yaw,dt);
@@ -456,7 +460,7 @@ export function createWorld(stage, onSelect, onLoss) {
     for(const name of camKeys) {
       const diff=goal[name]-current[name];
       if(motion.matches || Math.abs(diff)<.0001) current[name]=goal[name];
-      else {current[name]+=diff*(1-Math.exp(-dt*(fingers.size?30:9))); update();}
+      else {current[name]+=diff*(1-Math.exp(-glide*(fingers.size?30:9))); update(); gliding=true;}
     }
     const {yaw:a,pitch:b,zoom,x,z,y}=current;
     const sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b);

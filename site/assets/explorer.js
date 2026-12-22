@@ -270,7 +270,7 @@ async function render() {
   if(route.mode==='walk') setMapImage(locator.querySelector('img'),route.unit);
   try {
     if(!world) {
-      pending ||= import('./apartment-scene.js?v=10');
+      pending ||= import('./apartment-scene.js?v=11');
       const mod=await pending;
       if(ticket!==sequence || !modal.open) return;
       world=mod.createWorld(stage,selected,unavailable);
