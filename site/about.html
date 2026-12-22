@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finishes Solutions Team | Gracious Gardens EB-5</title>
-<meta name="description" content="Meet the Finishes Solutions team responsible for development, construction and operations at Gracious Gardens in Waller, Texas.">
+<title>Finishes Solutions | Gracious Gardens EB-5 Developer</title>
+<meta name="description" content="Meet Finishes Solutions, the Waller, Texas developer behind Gracious Gardens Apartments, and the team responsible for design, construction and management.">
 <link rel="canonical" href="https://www.graciousgardens-eb5.com/about.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gracious Gardens EB-5">
-<meta property="og:title" content="Finishes Solutions Team | Gracious Gardens EB-5">
-<meta property="og:description" content="Meet the Finishes Solutions team responsible for development, construction and operations at Gracious Gardens in Waller, Texas.">
+<meta property="og:title" content="Finishes Solutions | Gracious Gardens EB-5 Developer">
+<meta property="og:description" content="Meet Finishes Solutions, the Waller, Texas developer behind Gracious Gardens Apartments, and the team responsible for design, construction and management.">
 <meta property="og:url" content="https://www.graciousgardens-eb5.com/about.html">
 <meta property="og:image" content="https://www.graciousgardens-eb5.com/assets/og-image.jpg">
 <meta property="og:image:alt" content="Architectural rendering of Gracious Gardens apartments in Waller, Texas">
@@ -22,20 +22,38 @@
       "@type": "Organization",
       "@id": "https://www.finishessolutions.com/#organization",
       "name": "Finishes Solutions",
-      "url": "https://www.finishessolutions.com/"
+      "url": "https://www.finishessolutions.com/",
+      "logo": "https://www.graciousgardens-eb5.com/assets/finishes-logo-color.png",
+      "founder": {
+        "@type": "Person",
+        "name": "Chuck Cates"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Waller",
+        "addressRegion": "TX",
+        "addressCountry": "US"
+      },
+      "description": "Finishes Solutions is the Waller, Texas developer of Gracious Gardens Apartments."
     },
     {
       "@type": "AboutPage",
       "@id": "https://www.graciousgardens-eb5.com/about.html#webpage",
       "url": "https://www.graciousgardens-eb5.com/about.html",
-      "name": "Finishes Solutions Team | Gracious Gardens EB-5",
-      "description": "Meet the Finishes Solutions team responsible for development, construction and operations at Gracious Gardens in Waller, Texas.",
+      "name": "Finishes Solutions | Gracious Gardens EB-5 Developer",
+      "description": "Meet Finishes Solutions, the Waller, Texas developer behind Gracious Gardens Apartments, and the team responsible for design, construction and management.",
       "inLanguage": "en",
       "publisher": {
         "@id": "https://www.finishessolutions.com/#organization"
       },
       "mainEntity": {
         "@id": "https://www.finishessolutions.com/#organization"
+      },
+      "isPartOf": {
+        "@id": "https://www.graciousgardens-eb5.com/#website"
+      },
+      "mentions": {
+        "@id": "https://www.graciousgardens-eb5.com/#apartments"
       }
     }
   ]
@@ -43,11 +61,10 @@
 </script>
 <link rel="icon" href="/assets/favicon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/styles.css?v=2">
-<script src="/assets/site.js?v=2" defer></script>
+<link rel="preload" href="/assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=7">
+<link rel="stylesheet" href="/interior.css?v=7">
+<script src="/assets/site.js?v=6" defer></script>
 <script src="/assets/analytics.js?v=2" defer></script>
 </head>
 <body>
@@ -56,14 +73,16 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="brand-link" href="/"><img src="/assets/gg-lockup-h-436.png" width="218" height="40" alt="Gracious Gardens Apartments"></a>
+    <a class="brand-link" href="/">
+      <span class="brand-name">Gracious Gardens <span>Apartments</span></span>
+    </a>
     <div class="header-actions">
       <nav class="nav" id="site-nav" aria-label="Main">
         <a href="/">Project</a>
         <a href="/about.html" aria-current="page">About</a>
         <a href="/contact.html">Contact</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
+      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener"><span class="booking-label">Schedule a Consultation</span><span class="booking-short">Book a call</span><span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="visually-hidden">Menu</span></button>
     </div>
   </div>
@@ -71,27 +90,32 @@
 
 <main id="main" tabindex="-1">
 
-  <div class="hero hero-photo hero-short">
-    <img class="hero-img" src="/assets/photos/gg-drive-1600.webp" srcset="/assets/photos/gg-drive-800.webp 800w, /assets/photos/gg-drive-1600.webp 1600w" sizes="100vw" width="1600" height="1074" fetchpriority="high" decoding="async" alt="" data-parallax>
-    <div class="container">
-      <div class="hero-copy narrow">
-        <p class="eyebrow">Leadership and project team</p>
-        <h1><span class="line"><span>The team behind</span></span> <span class="line"><span>Gracious Gardens</span></span></h1>
-        <p class="lede">Gracious Gardens is developed and operated by Finishes Solutions, a real estate developer based in Waller, Texas. Our team works on the project from design through construction, leasing and property management.</p>
-      </div>
+  <div class="container interior-lead">
+    <div class="interior-copy">
+      <h1>The team behind <em>Gracious Gardens</em></h1>
+      <p>Our design, construction and property management teams work together at Finishes Solutions in Waller, Texas.</p>
+      <a class="btn btn-primary btn-lg" href="#team-heading">Meet the team
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2v15m-6-6 6 6 6-6"/></svg>
+      </a>
     </div>
+    <figure class="interior-figure">
+      <div class="interior-frame">
+        <img src="/assets/photos/gg-groundbreaking.jpg" width="980" height="653" fetchpriority="high" alt="Project partners break ground with gold shovels at the Waller site" data-parallax>
+      </div>
+      <figcaption>Gracious Gardens groundbreaking in Waller, Texas. Photo courtesy of Finishes Solutions.</figcaption>
+    </figure>
   </div>
 
   <div class="stats">
     <div class="container">
       <div class="stats-grid">
         <div class="stat">
-          <p class="stat-value">2001</p>
-          <p class="stat-label">Specialty contracting roots</p>
+          <p class="stat-value">25+ years</p>
+          <p class="stat-label">In business since 2001</p>
         </div>
         <div class="stat">
-          <p class="stat-value">25+ years</p>
-          <p class="stat-label">In business</p>
+          <p class="stat-value"><a href="#completed-projects">5 projects</a></p>
+          <p class="stat-label">Completed in Waller</p>
         </div>
         <div class="stat">
           <p class="stat-value">90+ assets</p>
@@ -105,94 +129,84 @@
     </div>
   </div>
 
-  <section class="band" aria-labelledby="company-heading">
-    <div class="container">
-      <div class="split">
-        <div class="split-head">
-          <p class="eyebrow eyebrow-green">Who builds it</p>
-          <h2 id="company-heading">A developer with an <span class="hl">operator's perspective</span></h2>
-        </div>
-        <div class="split-body stack">
-          <p>Finishes Solutions began in 2001 as Finishes ETC, a specialty wall-finishes business. The company expanded into general contracting, real estate development, leasing and property operations.</p>
-          <p>At Gracious Gardens, the people who will manage the apartments help shape decisions about how the buildings will lease, run and be maintained. <a href="/#project-facts">Explore the apartment plans</a> or <a href="/#project-status">read the project update</a>.</p>
-          <p>Our other work in Waller includes the studio apartments at <a href="https://www.finishessolutions.com/projects/castle-studios">2612 Castle Street</a>. That property is a separate development.</p>
-        </div>
+  <section class="band" id="developer" aria-labelledby="company-heading">
+    <div class="container interior-pair">
+      <h2 id="company-heading" data-reveal>About the <em>developer</em></h2>
+      <div class="interior-story">
+        <p><a href="https://www.finishessolutions.com/">Finishes Solutions</a> is the developer of Gracious Gardens Apartments. Based in Waller, Texas, we oversee design and construction and will manage the apartments. Our leasing and maintenance teams help shape the plans from the start.</p>
+        <p>We began in 2001 as Finishes ETC, a specialty wall-finishes business, and grew into general contracting and real estate development.</p>
+        <p><a data-apartment-link href="/#project-facts">Explore the apartment plans</a> or <a href="/#project-status">read the project update</a>.</p>
       </div>
+    </div>
+    <div class="container completed" id="completed-projects">
+      <h3>Completed in Waller</h3>
+      <ul>
+        <li><a href="https://www.finishessolutions.com/projects/castle-studios">2612 Castle Street</a> <span>Studio apartments</span></li>
+        <li><a href="https://www.finishessolutions.com/projects/the-waller-exchange">The Waller Exchange</a> <span>Retail and office</span></li>
+        <li><a href="https://www.finishessolutions.com/projects/2406-main-street">2406 Main Street</a> <span>Retail and office</span></li>
+        <li><a href="https://www.finishessolutions.com/projects/sri-sai">Sri Sai Business Center</a> <span>Office and retail</span></li>
+        <li><a href="https://www.finishessolutions.com/projects/waller-business-plaza">Waller Business Plaza</a> <span>Flex and industrial</span></li>
+      </ul>
     </div>
   </section>
 
-  <section class="band sunken" aria-labelledby="team-heading">
-    <div class="container stack">
-      <div class="stack-tight">
-        <p class="eyebrow eyebrow-green">The team</p>
-        <h2 id="team-heading">Leadership and project team</h2>
-        <p class="lede">Het Bhatt works in investor relations, Husein Sanchawala leads development, and Gracie Cates leads asset management and brokerage. <a href="/contact.html">Contact the team</a> for questions about Gracious Gardens.</p>
+  <section class="band people" aria-labelledby="team-heading">
+    <div class="container">
+      <div class="team-header" data-reveal>
+        <h2 id="team-heading">Leadership and <em>Project Team</em></h2>
+        <a class="btn btn-ghost" href="/contact.html">Contact the Team
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+        </a>
       </div>
 
       <div class="team-grid">
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/chuck-cates-400.webp" srcset="/assets/team/chuck-cates-400.webp 400w, /assets/team/chuck-cates-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Chuck Cates"></div>
-          <div class="member-head">
-            <h3 class="member-name">Chuck Cates</h3>
-            <p class="member-role">Founder and Chief Executive Officer</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/chuck-cates-400.webp" srcset="/assets/team/chuck-cates-400.webp 400w, /assets/team/chuck-cates-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Chuck Cates"></div>
+          <h3 class="member-name">Chuck Cates</h3>
+          <p class="member-role">Founder and Chief Executive Officer</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/william-essner-400.webp" srcset="/assets/team/william-essner-400.webp 400w, /assets/team/william-essner-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="William Essner"></div>
-          <div class="member-head">
-            <h3 class="member-name">William Essner</h3>
-            <p class="member-role">Chief Operating Officer</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/william-essner-400.webp" srcset="/assets/team/william-essner-400.webp 400w, /assets/team/william-essner-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="William Essner"></div>
+          <h3 class="member-name">William Essner</h3>
+          <p class="member-role">Chief Operating Officer</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/het-bhatt-400.webp" srcset="/assets/team/het-bhatt-400.webp 400w, /assets/team/het-bhatt-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Het Bhatt"></div>
-          <div class="member-head">
-            <h3 class="member-name">Het Bhatt</h3>
-            <p class="member-role">Investor relations</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/het-bhatt-400.webp" srcset="/assets/team/het-bhatt-400.webp 400w, /assets/team/het-bhatt-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Het Bhatt"></div>
+          <h3 class="member-name">Het Bhatt</h3>
+          <p class="member-role">Investor Relations</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/meet-shah-400.webp" srcset="/assets/team/meet-shah-400.webp 400w, /assets/team/meet-shah-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Meet Shah"></div>
-          <div class="member-head">
-            <h3 class="member-name">Meet Shah</h3>
-            <p class="member-role">Business and project development</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/meet-shah-400.webp" srcset="/assets/team/meet-shah-400.webp 400w, /assets/team/meet-shah-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Meet Shah"></div>
+          <h3 class="member-name">Meet Shah</h3>
+          <p class="member-role">Business and Project Development</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/gracie-cates-400.webp" srcset="/assets/team/gracie-cates-400.webp 400w, /assets/team/gracie-cates-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Gracie Cates"></div>
-          <div class="member-head">
-            <h3 class="member-name">Gracie Cates</h3>
-            <p class="member-role">Director of asset management and brokerage</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/gracie-cates-400.webp" srcset="/assets/team/gracie-cates-400.webp 400w, /assets/team/gracie-cates-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Gracie Cates"></div>
+          <h3 class="member-name">Gracie Cates</h3>
+          <p class="member-role">Director of Asset Management and Brokerage</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/matthew-sinitiere-400.webp" srcset="/assets/team/matthew-sinitiere-400.webp 400w, /assets/team/matthew-sinitiere-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Matthew Sinitiere"></div>
-          <div class="member-head">
-            <h3 class="member-name">Matthew Sinitiere</h3>
-            <p class="member-role">Director of technology and marketing</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/matthew-sinitiere-400.webp" srcset="/assets/team/matthew-sinitiere-400.webp 400w, /assets/team/matthew-sinitiere-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Matthew Sinitiere"></div>
+          <h3 class="member-name">Matthew Sinitiere</h3>
+          <p class="member-role">Director of Technology and Marketing</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/zahid-babar-400.webp" srcset="/assets/team/zahid-babar-400.webp 400w, /assets/team/zahid-babar-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Zahid Babar"></div>
-          <div class="member-head">
-            <h3 class="member-name">Zahid Babar, MSCE, PE</h3>
-            <p class="member-role">Director of operations</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/zahid-babar-400.webp" srcset="/assets/team/zahid-babar-400.webp 400w, /assets/team/zahid-babar-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Zahid Babar"></div>
+          <h3 class="member-name">Zahid Babar, <span>MSCE, PE</span></h3>
+          <p class="member-role">Director of Operations</p>
         </article>
 
         <article class="member">
-          <div class="member-photo"><img src="/assets/team/husein-sanchawala-400.webp" srcset="/assets/team/husein-sanchawala-400.webp 400w, /assets/team/husein-sanchawala-800.webp 800w" sizes="(max-width:560px) 44vw, (max-width:900px) 30vw, 22vw" width="400" height="500" loading="lazy" decoding="async" alt="Husein Sanchawala"></div>
-          <div class="member-head">
-            <h3 class="member-name">Husein Sanchawala</h3>
-            <p class="member-role">Director of development</p>
-          </div>
+          <div class="member-photo" data-reveal><img src="/assets/team/husein-sanchawala-400.webp" srcset="/assets/team/husein-sanchawala-400.webp 400w, /assets/team/husein-sanchawala-800.webp 800w" sizes="(max-width: 900px) 44vw, (max-width: 1500px) 22vw, 320px" width="400" height="500" loading="lazy" decoding="async" alt="Husein Sanchawala"></div>
+          <h3 class="member-name">Husein Sanchawala</h3>
+          <p class="member-role">Director of Development</p>
         </article>
 
       </div>
@@ -200,13 +214,12 @@
   </section>
 
   <section class="cta" aria-labelledby="cta-heading">
-    <img src="/assets/gg-mark-white.png" width="600" height="600" alt="" aria-hidden="true" decoding="async" data-parallax>
+    <img src="/assets/gg-mark-white.png" width="482" height="540" alt="" loading="lazy" data-parallax>
     <div class="container">
-      <p class="eyebrow">Speak with the team</p>
-      <h2 id="cta-heading">Questions about <span class="hl">Gracious Gardens?</span></h2>
-      <p>Ask about the apartment plans, the project application or the documents available to you. Choose a 30-minute online meeting through Microsoft Bookings or send us an email.</p>
+      <h2 id="cta-heading">Talk with the <em>project team</em></h2>
+      <p>Meet online for 30 minutes to discuss the apartment plans and <span class="keep">EB-5</span> process.</p>
       <a class="btn btn-inverse btn-lg" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
-      <p class="cta-alt">Prefer email? Write to <a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
+      <p class="cta-alt"><a href="mailto:EB5admin@finishessolutions.com">EB5admin@finishessolutions.com</a></p>
     </div>
   </section>
 
@@ -216,7 +229,7 @@
   <div class="container footer-main">
     <div class="footer-brand">
       <img src="/assets/finishes-logo-white-198.png" width="99" height="46" alt="Finishes Solutions">
-      <p>Gracious Gardens is developed and operated by Finishes Solutions, a fully-integrated real estate development and operations firm. Building a future together.</p>
+      <p>Finishes Solutions is developing Gracious Gardens in Waller, Texas and will manage the apartments.</p>
       <a class="footer-site-link" href="https://www.finishessolutions.com/" target="_blank" rel="noopener">finishessolutions.com<span class="visually-hidden"> (opens in a new tab)</span></a>
     </div>
     <div class="footer-col">
@@ -225,15 +238,14 @@
         <li><a href="/">Gracious Gardens</a></li>
         <li><a href="/#project-status">Project updates</a></li>
         <li><a href="/#what-is-eb5">EB-5 questions</a></li>
-        <li><a href="/about.html">About us</a></li>
+        <li><a href="/about.html#developer">About the developer</a></li>
       </ul>
     </div>
     <div class="footer-col">
       <h2>Contact</h2>
       <ul>
-        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
-        <li><a href="/contact.html">Contact</a></li>
-        <li><a href="/privacy.html">Privacy notice</a></li>
+        <li><a href="/contact.html">Contact the team</a></li>
+        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Book a call<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
       </ul>
     </div>
   </div>

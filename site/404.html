@@ -6,11 +6,10 @@
 <title>Page not found — Gracious Gardens EB-5</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/styles.css?v=2">
-<script src="/assets/site.js?v=2" defer></script>
+<link rel="preload" href="/assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=7">
+<link rel="stylesheet" href="/interior.css?v=7">
+<script src="/assets/site.js?v=6" defer></script>
 <script src="/assets/analytics.js?v=2" defer></script>
 </head>
 <body>
@@ -19,31 +18,26 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="brand-link" href="/"><img src="/assets/gg-lockup-h-436.png" width="218" height="40" alt="Gracious Gardens Apartments"></a>
+    <a class="brand-link" href="/">
+      <span class="brand-name">Gracious Gardens <span>Apartments</span></span>
+    </a>
     <div class="header-actions">
       <nav class="nav" id="site-nav" aria-label="Main">
         <a href="/">Project</a>
         <a href="/about.html">About</a>
         <a href="/contact.html">Contact</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
+      <a class="btn btn-primary btn-sm" href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener"><span class="booking-label">Schedule a Consultation</span><span class="booking-short">Book a call</span><span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="visually-hidden">Menu</span></button>
     </div>
   </div>
 </header>
 
 <main id="main" tabindex="-1">
-  <div class="hero">
-    <div class="container">
-      <div class="hero-copy">
-        <p class="eyebrow">404</p>
-        <h1><span class="line"><span>Page not found</span></span></h1>
-        <p class="lede">That page does not exist or has moved.</p>
-        <div class="btn-group">
-          <a class="btn btn-primary btn-lg" href="/">Go to the project page</a>
-        </div>
-      </div>
-    </div>
+  <div class="container missing-page">
+    <h1>Page <em>not found</em></h1>
+    <p>Error 404. The page you’re looking for has moved or doesn’t exist.</p>
+    <a class="btn btn-primary btn-lg" href="/">Go to the project page</a>
   </div>
 </main>
 
@@ -51,7 +45,7 @@
   <div class="container footer-main">
     <div class="footer-brand">
       <img src="/assets/finishes-logo-white-198.png" width="99" height="46" alt="Finishes Solutions">
-      <p>Gracious Gardens is developed and operated by Finishes Solutions, a fully-integrated real estate development and operations firm. Building a future together.</p>
+      <p>Finishes Solutions is developing Gracious Gardens in Waller, Texas and will manage the apartments.</p>
       <a class="footer-site-link" href="https://www.finishessolutions.com/" target="_blank" rel="noopener">finishessolutions.com<span class="visually-hidden"> (opens in a new tab)</span></a>
     </div>
     <div class="footer-col">
@@ -60,15 +54,14 @@
         <li><a href="/">Gracious Gardens</a></li>
         <li><a href="/#project-status">Project updates</a></li>
         <li><a href="/#what-is-eb5">EB-5 questions</a></li>
-        <li><a href="/about.html">About us</a></li>
+        <li><a href="/about.html#developer">About the developer</a></li>
       </ul>
     </div>
     <div class="footer-col">
       <h2>Contact</h2>
       <ul>
-        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Schedule a Consultation<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
-        <li><a href="/contact.html">Contact</a></li>
-        <li><a href="/privacy.html">Privacy notice</a></li>
+        <li><a href="/contact.html">Contact the team</a></li>
+        <li><a href="https://bookings.cloud.microsoft/book/GraciousGardensEB51@finishesetc.net/" target="_blank" rel="noopener">Book a call<span class="visually-hidden"> (Microsoft Bookings, opens in a new tab)</span></a></li>
       </ul>
     </div>
   </div>
