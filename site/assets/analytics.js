@@ -3,6 +3,7 @@
 // file, so it belongs in the repo. The guard below means a blank or malformed
 // ID disables analytics outright rather than loading a broken tag.
 (() => {
+  if (document.querySelector('meta[name="phone-preview"]') || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
   const MEASUREMENT_ID = 'G-JYH753W1F3';
 
   if (!/^G-[A-Z0-9]+$/.test(MEASUREMENT_ID)) return;

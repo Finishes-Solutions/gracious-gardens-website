@@ -1,0 +1,168 @@
+/* Leave the original rendering visible until a 3D scene has been built. */
+.building { margin: 0 auto; max-width: 1920px; scroll-margin-top: -10px; }
+.model-view {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.85;
+  max-height: max(32rem, 72svh);
+  overflow: hidden;
+  background: #19352c;
+}
+.model-view > img, .model-view canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.model-view.is-ready > img { position:absolute; inset:0; pointer-events:none; }
+.model-view.is-drawn > img { display:none; }
+.model-view canvas { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
+.model-view canvas:active { cursor: grabbing; }
+.model-view:fullscreen { max-height: none; aspect-ratio: auto; }
+.model-view:fullscreen canvas { touch-action: none; }
+.model-controls {
+  z-index: 2;
+  --edge: clamp(1rem, 2.2vw, 2.25rem);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: white;
+  background: linear-gradient(0deg, rgb(5 22 19 / .64), transparent 22%);
+}
+.model-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: .5rem;
+  border: 1px solid rgb(255 255 255 / .5);
+  padding: 0;
+  border-radius: 2rem;
+  background: rgb(11 34 27 / .85);
+  color: white;
+  font: 600 .9375rem/1.2 var(--sans);
+  pointer-events: auto;
+  transition: color .2s, background-color .2s;
+}
+.model-controls button:hover, .model-controls .play-tour { background: var(--paper); color: var(--ink); }
+.model-controls .play-tour:hover { background: var(--sage); }
+.model-controls button:focus-visible { outline: 3px solid white; outline-offset: 2px; box-shadow: 0 0 0 6px #122d24; }
+.model-controls svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.model-controls .play-tour {
+  position: absolute;
+  left: var(--edge);
+  bottom: var(--edge);
+  padding-inline: 1.15rem;
+}
+.tour-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background-color: var(--sage);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.model-controls .explode {
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  padding-inline: 1.125rem;
+  backdrop-filter: blur(10px);
+}
+.model-controls .explode:disabled { cursor: progress; }
+.model-view::after, .model-view .cutaway {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--reveal,0);
+}
+.model-view::after {
+  content: "";
+  background: radial-gradient(ellipse at 44% 34%, #425e51, #253f36 57%, #132d25);
+}
+.model-view .cutaway { z-index: 1; filter: drop-shadow(.25rem 1.4rem 1.1rem #031b1770); }
+.exploded .model-controls { background: transparent; }
+.exploded :is(.play-tour, .inside-link, .model-hint) { display:none; }
+.floor-links { position: absolute; inset: 0; pointer-events: none; }
+.floor-links a {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding-inline: 1rem;
+  white-space: nowrap;
+  border-radius: 2rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 24px #071d1840;
+  pointer-events: auto;
+}
+.floor-links a:is(:hover,:focus-visible,.pointed) { background: var(--sage); outline: 2px solid white; outline-offset: 3px; }
+.floor-links svg { width: 16px; height: 16px; }
+@media (max-width: 900px) {
+  .floor-links a { font-size: .875rem; padding-inline: .875rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floor-links svg { transition: transform .25s; }
+  .floor-links a:is(:hover,.pointed) svg { transform: translate(2px,-2px); }
+}
+.expand-view { position: absolute; top: var(--edge); right: var(--edge); }
+.model-controls button[aria-pressed="true"] .start,
+.model-controls button[aria-pressed="false"] .pause,
+.model-view:fullscreen .enlarge, .model-view:not(:fullscreen) .shrink { display: none; }
+.orbit {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  gap: .6rem;
+}
+.model-hint {
+  position: absolute;
+  bottom: calc(var(--edge) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: .9375rem;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #0c221d;
+}
+.building figcaption { text-align: center; margin-inline: var(--gutter); }
+@media (max-height: 620px) {
+  .model-view { max-height: max(15rem, 100svh - var(--header)); }
+  .model-controls { --edge: .75rem; }
+  .model-hint { display: none; }
+}
+@media (max-width: 900px) {
+  .model-view { aspect-ratio: 1.48; }
+}
+@media (max-width: 620px) {
+  .model-view { aspect-ratio: 1.02; }
+  /* A vertical stack needs space for three full turns and touch targets. */
+  .model-view.exploded:not(:fullscreen) { aspect-ratio: .65; max-height: 76svh; }
+  .model-hint { display: none; }
+  .model-controls { --edge: .75rem; }
+  .model-controls :is(.play-tour,.explode) { padding-inline: .875rem; font-size: .875rem; }
+  .orbit { gap: .35rem; }
+  .floor-links a { font-size: .8125rem; padding-inline: .7rem; gap: .26rem; }
+}
+@media (max-width: 620px) and (prefers-reduced-motion: no-preference) {
+  .model-view:not(:fullscreen) { transition: aspect-ratio .45s var(--ease); }
+}
+@media (max-width: 360px) {
+  .model-controls { --edge: .5rem; }
+  .orbit { gap: .2rem; }
+}
