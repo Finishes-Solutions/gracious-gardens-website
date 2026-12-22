@@ -13,6 +13,9 @@ const paths = readdirSync(site).filter(name => name.endsWith('.html') && name !=
   .map(name => name === 'index.html' ? '/' : '/' + name);
 const missing = '/missing/nested-page';
 const file = path => path === '/' ? 'index.html' : path.slice(1);
+// GitHub's runner draws WebGL on the CPU, which can block a page for several
+// seconds. Wait longer there. Every assertion stays the same.
+const patience = process.env.CI ? 45000 : 4000;
 let browser;
 before(async () => {
   // Headless Chrome on macOS can lose the display compositor while the
@@ -31,7 +34,7 @@ async function visit(t, path, width = 390, mode = 'enabled', options = {}) {
     reducedMotion: mode === 'reduced' ? 'reduce' : 'no-preference',
   });
   t.after(() => page.close());
-  page.setDefaultTimeout(4000);
+  page.setDefaultTimeout(patience);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin || (mode === 'failed' && url.pathname === '/assets/site.js')) {
@@ -387,14 +390,14 @@ test('the daylight building rotates, opens all floors by keyboard and falls back
   const toggle=page.locator('.explode');
   await toggle.press('Enter');
   const floors=page.locator('.floor-links a');
-  await floors.first().waitFor({timeout:12000});
+  await floors.first().waitFor({timeout:Math.max(12000,patience)});
   assert.deepEqual(await floors.allTextContents(),['Floor 1','Floor 2','Floor 3']);
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   assert.ok(await page.locator('.play-tour').isHidden());
   for(let i=0;i<3;i++) {
     await floors.nth(i).press('Enter');
     await page.waitForURL(origin+'/#apartments/floor/1/'+(i+1));
-    await page.getByRole('button',{name:'Apartment 1'+(i+1)+'1',exact:true}).waitFor({timeout:10000});
+    await page.getByRole('button',{name:'Apartment 1'+(i+1)+'1',exact:true}).waitFor({timeout:Math.max(10000,patience)});
     assert.equal(await page.locator('.apt-units button').count(),i===0?8:7);
     await page.keyboard.press('Escape');
     await page.waitForURL(origin+'/#building');
@@ -485,7 +488,7 @@ test('rotating a cutaway, floor or apartment keeps the scale set by the wheel',a
   const button=name=>page.getByRole('button',{name,exact:true});
   const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(framesSeen.at(-1))))));
   await button('Explode building').click();
-  await page.locator('.floor-links a').first().waitFor({timeout:12000});
+  await page.locator('.floor-links a').first().waitFor({timeout:Math.max(12000,patience)});
   const start=await frame();
   assert.ok(start.cutaway);
   await button('Rotate building left').click();
@@ -544,7 +547,7 @@ test('clicking a rotated floor in full screen enters the matching apartment list
   const button=name=>viewer.getByRole('button',{name,exact:true});
   await button('Play tour').click();
   await button('Explode building').click();
-  await viewer.locator('.floor-links a').first().waitFor({timeout:12000});
+  await viewer.locator('.floor-links a').first().waitFor({timeout:Math.max(12000,patience)});
   assert.equal(await viewer.locator('.play-tour').getAttribute('aria-pressed'),'false');
   if(await page.evaluate(()=>document.fullscreenEnabled)) {
     await button('Full screen').click();
@@ -553,7 +556,7 @@ test('clicking a rotated floor in full screen enters the matching apartment list
   await button('Rotate building left').click();
   const box=await viewer.boundingBox();
   await page.mouse.click(box.x+box.width*.5,box.y+box.height*.5);
-  await page.locator('.apt-units button').first().waitFor({timeout:10000});
+  await page.locator('.apt-units button').first().waitFor({timeout:Math.max(10000,patience)});
   assert.equal(page.url(),origin+'/#apartments/floor/1/2');
   assert.equal(await page.evaluate(()=>!!document.fullscreenElement),false);
   await page.getByRole('button',{name:'Apartment 121',exact:true}).click();
@@ -572,7 +575,7 @@ test('touch screens keep each exploded floor and its controls in reach',async t=
   }
   await page.locator('.explode').tap();
   const floor=page.locator('.floor-links a');
-  await floor.first().waitFor({timeout:12000});
+  await floor.first().waitFor({timeout:Math.max(12000,patience)});
   for (const link of await floor.all()) {
     const box=await link.boundingBox();
     assert.ok(box.x>=0 && box.x+box.width<=375 && box.height>=44);
@@ -580,7 +583,7 @@ test('touch screens keep each exploded floor and its controls in reach',async t=
   }
   const view=await page.locator('.model-view').boundingBox();
   await page.touchscreen.tap(view.x+view.width*.64,view.y+view.height*.5);
-  await page.locator('.apt-units button').first().waitFor({timeout:10000});
+  await page.locator('.apt-units button').first().waitFor({timeout:Math.max(10000,patience)});
   assert.equal(page.url(),origin+'/#apartments/floor/1/2');
 });
 
