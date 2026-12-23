@@ -57,6 +57,10 @@ node tests/check-host.mjs https://www.graciousgardens-eb5.com
 
 Keep the home URL at `/` and the three secondary canonical URLs ending in `.html`. Azure evaluates the root rule before the index redirect because [the default file can match a folder request](https://learn.microsoft.com/azure/static-web-apps/configuration#specify-route-patterns). Check the bare domain separately. Its forwarding runs outside this app. The desired permanent redirect preserves the full path and query at www, including `/contact.html?utm_source=test`, `/robots.txt` and `/sitemap.xml`. A missing URL must ultimately return 404.
 
+## Count visits with PostHog
+
+`site/assets/visits.js` counts visits under the privacy notice and leaves out visitors who turned it off or whose browser asks not to be tracked. `api/events/index.js` checks each count, shortens the IP address and passes it to the PostHog project shared with the other company sites. The Azure settings are `POSTHOG_PROJECT_TOKEN`, `POSTHOG_HOST` and `AZURE_SITE_HOST`. Filter PostHog by `site` or `$host`. Keep the analytics section of the privacy notice true to both files.
+
 ## Maintain project information
 
 - Keep the [floor plan comparison](http://localhost:4173/#floor-plans) in the homepage HTML so readers can compare all six layouts without opening the viewer. The tests compare each area with `site/assets/housing.js`. Keep the public guide in `site/llms.txt` in sync with the project pages and check its section links with `node tests/check-host.mjs http://localhost:4173`.

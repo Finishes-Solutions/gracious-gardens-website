@@ -219,3 +219,5 @@
   .contact-guide { margin-inline: calc(-1 * var(--gutter)); padding: 2.75rem var(--gutter); }
   .contact-body { padding-bottom: 0; }
 }
+
+.text-button { padding: .5rem 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; }
