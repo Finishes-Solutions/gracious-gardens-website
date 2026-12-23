@@ -2,7 +2,7 @@
   "name": "gracious-gardens-checks",
   "private": true,
   "scripts": {
-    "test": "node --test site.test.mjs"
+    "test": "node --test site.test.mjs events.test.cjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
