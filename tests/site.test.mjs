@@ -4,6 +4,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import axe from 'axe-core';
+import countVisit from '../api/events/index.js';
+// Use the production validator with no PostHog credentials or real deliveries.
+const validateCount = countVisit.handler({env: {}, permit: () => true});
 
 const site = fileURLToPath(new URL('../site/', import.meta.url));
 const read = name => readFileSync(site + name, 'utf8');
@@ -42,6 +45,10 @@ async function visit(t, path, width = 390, mode = 'enabled', { smallModel, ...op
     const url = new URL(route.request().url());
     if (url.origin !== origin || (mode === 'failed' && url.pathname === '/assets/site.js')) {
       return route.abort();
+    }
+    if (url.pathname === '/api/events' && route.request().method() === 'POST') {
+      const { status } = await validateCount({}, { headers: {origin}, body: route.request().postDataJSON() });
+      return route.fulfill({status});
     }
     const error = url.pathname === missing;
     const name = error ? config.responseOverrides['404'].rewrite.slice(1) : file(url.pathname);

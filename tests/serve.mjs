@@ -24,6 +24,12 @@ if (phone && !(isIPv4(phone) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.t
 async function serve(request, response) {
   try {
     const { pathname, search } = new URL(request.url, 'http://localhost');
+    // This local preview has no Azure Functions. Drop counts without forwarding them.
+    if (pathname === '/api/events' && request.method === 'POST') {
+      request.resume();
+      response.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+      return;
+    }
     const route = config.routes.find(rule => rule.route === pathname);
     if (route?.redirect) {
       response.writeHead(route.statusCode, { Location: route.redirect + search }).end();
