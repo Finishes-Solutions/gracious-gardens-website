@@ -27,20 +27,39 @@ function shorten(header) {
   return full.slice(0, 3).join(":") + "::";
 }
 
+// Convert approved categories to PostHog properties. Raw browser details never pass through.
+function engagementFields(body) {
+  const { event, metric, value, percent, placement, action, destination } = body;
+  if (event === "scroll_depth" && [25, 50, 75, 100].includes(percent)) return { scrolled_percent: percent };
+  if (event === "web_vital" && ["FCP", "LCP", "INP", "CLS"].includes(metric) &&
+      Number.isFinite(value) && value >= 0 && value <= (metric === "CLS" ? 100 : 3600000)) {
+    return { [`$web_vitals_${metric}_value`]: value };
+  }
+  if (!["header", "footer", "hero", "form", "body"].includes(placement)) return null;
+  if (event === "brochure_download") return { placement, stage: "link_click" };
+  if (event === "outbound_click" && ["external", "booking"].includes(destination)) return { placement, destination };
+  if (event === "cta_clicked" && ["booking", "brochure", "submit", "email", "phone", "external", "consultation",
+      "contact", "property", "other"].includes(action)) return { placement, action };
+  return null;
+}
+
 function build(body, headers) {
   const path = text(body.path, /^\/[\w/.-]{0,150}$/), visitor = text(body.visitor, /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
   const visit = text(body.visit, /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
   if (!path || !visitor || !visit || !Object.hasOwn(screens, body.screen || "") || !channels.includes(body.channel)) return null;
   const agent = String(headers["user-agent"] || ""), ip = shorten(headers["x-forwarded-for"]), visits = whole(body.visits, 1, 9999);
-  const shared = { $process_person_profile: false, ...(ip ? { $ip: ip } : { $geoip_disable: true }), $session_id: visit, $lib: SITE, site: SITE,
+  const shared = { $process_person_profile: false, ...(ip ? { $ip: ip } : { $geoip_disable: true }), $session_id: visit, $lib: SITE, site: SITE, environment: origins.has(headers.origin) ? "production" : "preview",
     $current_url: headers.origin + path, $host: new URL(headers.origin).host, $pathname: path,
     $device_type: screens[body.screen], $browser: pick(browsers, agent), $os: pick(systems, agent),
     $browser_language: text(body.language, /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/i), visit_number: visits, returning: visits > 1, channel: body.channel };
   const make = (event, properties) => ({ event, distinct_id: visitor, timestamp: new Date().toISOString(), properties: { ...shared, ...properties } });
+  const fields = engagementFields(body);
+  if (fields) return [make(body.event === "web_vital" ? "$web_vitals" : body.event, fields)];
   if (body.event === "page_view") {
     const from = text(body.from, /^[a-z0-9.-]{1,100}$/i);
     return [make("$pageview", { $referring_domain: from || "$direct", $referrer: from ? "https://" + from : "$direct",
-      utm_source: tag(body.source), utm_medium: tag(body.medium), utm_campaign: tag(body.campaign) }), make("page_view", { page_path: path })];
+      utm_source: tag(body.source), utm_medium: tag(body.medium), utm_campaign: tag(body.campaign) }), make("page_view", { page_path: path }),
+      ...(path === "/" ? [make("property_viewed", { property_path: path })] : [])];
   }
   if (body.event === "page_leave") {
     const seconds = whole(body.seconds, 0, 86400), scroll = whole(body.scroll, 0, 100);
