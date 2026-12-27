@@ -41,7 +41,7 @@ async function visit(t, path, width = 390, mode = 'enabled', { smallModel, ...op
   });
   t.after(() => page.close());
   page.setDefaultTimeout(patience);
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin || (mode === 'failed' && url.pathname === '/assets/site.js')) {
       return route.abort();
