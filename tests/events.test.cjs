@@ -50,3 +50,31 @@ test("a missing setting or a PostHog outage never troubles the visitor", async (
   assert.deepEqual(await post(good, {}, { env: {} }), { status: 204, sent: [] });
   assert.equal((await post(good, {}, { send: async () => { throw new Error("down"); } })).status, 204);
 });
+
+// Marketing instrumentation tests use a mocked server and never send visitor data.
+test("engagement uses fixed categories and numeric Web Vitals only", async t => {
+  const capture=async input=>{
+    const {status,sent}=await post({...good,...input});
+    return {status,batch:sent[0]?.batch};
+  };
+  for (const [input, name] of [
+    [{event:"web_vital",metric:"CLS",value:0.032}, "$web_vitals"],
+    [{event:"scroll_depth",percent:75}, "scroll_depth"],
+    [{event:"cta_clicked",placement:"hero",action:"booking"}, "cta_clicked"],
+    [{event:"outbound_click",placement:"body",destination:"booking"}, "outbound_click"],
+    [{event:"brochure_download",placement:"footer"}, "brochure_download"]
+  ]) {
+    const {status,batch}=await capture({...input, url:"secret", message:"secret"});
+    assert.equal(status,204);
+    assert.equal(batch[0].event,name);
+    assert.doesNotMatch(JSON.stringify(batch),/secret/);
+    if (name === "$web_vitals") assert.equal(batch[0].properties.$web_vitals_CLS_value,0.032);
+  }
+  for (const bad of [{event:"web_vital",metric:"email",value:10},{event:"scroll_depth",percent:88},
+    {event:"cta_clicked",placement:"hero",action:"free text"},{event:"consultation_booked"}]) {
+    assert.equal((await capture(bad)).status,400);
+  }
+  const view = await capture({event:"page_view", path:"/"});
+  assert.equal(view.batch.filter(x=>x.event==="property_viewed").length,1);
+  assert.equal(view.batch.filter(x=>x.event==="$pageview").length,1);
+});
