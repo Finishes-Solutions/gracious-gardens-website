@@ -123,6 +123,10 @@
 .view-label { width: 11.5em; gap: .6rem; text-decoration: none; font-size: .975rem; min-height: 44px; }
 .view-label:hover { text-decoration: underline; }
 .view-controls { gap: .75rem; }
+/* Keep the caption in place while the slideshow controls initialize. */
+@media (scripting: enabled) {
+  .tour-foot .view-controls[hidden] { display: flex !important; visibility: hidden; }
+}
 .view-index { font-size: .875rem; font-weight: 500; font-variant-numeric: tabular-nums; gap: .9rem; margin-right: 1.25rem; }
 .view-track { width: clamp(4rem, 6.75vw, 7rem); height: 2px; background: rgb(255 255 255 / .4); }
 .view-track::before {

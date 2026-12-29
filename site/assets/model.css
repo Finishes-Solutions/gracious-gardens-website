@@ -166,3 +166,41 @@
   .model-controls { --edge: .5rem; }
   .orbit { gap: .2rem; }
 }
+
+.tour-copy [data-open-apartments][href="#apartments"] svg { transform: rotate(-45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-copy [data-open-apartments][href="#apartments"]:hover svg { transform: translate(3px,-3px) rotate(-45deg); }
+}
+.model-controls:has(.inside-link:not([hidden])) .model-hint { display:none; }
+.inside-link {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:absolute;
+  left:50%;
+  bottom:var(--edge);
+  transform:translateX(-50%);
+  min-height:44px;
+  padding:0 1.1rem;
+  border-radius:99px;
+  gap:.6rem;
+  font-size:.95rem;
+  font-weight:600;
+  text-decoration:none;
+  pointer-events:auto;
+  color:var(--ink);
+  background:var(--paper);
+}
+.inside-link:hover { background:var(--sage); }
+@media(max-width:660px) {
+  .model-controls .inside-link { left:var(--edge); bottom:calc(var(--edge) + 52px); transform:none; font-size:.875rem; padding:0 .875rem; }
+}
+@media(max-width:410px) {
+  .tour-copy .btn-group:has([href="#apartments"]) { gap:.78rem; }
+  .tour-copy [data-open-apartments] { gap:.4rem; }
+}
+@media(max-width:355px) {
+  .tour-copy [data-open-apartments] { padding-inline:.7rem; }
+  .tour-copy [data-open-apartments] svg { width:17px; }
+  .tour-copy .btn-group:has([href="#apartments"]) { gap:.57rem; }
+}

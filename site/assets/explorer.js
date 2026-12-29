@@ -2,8 +2,6 @@ import { apartments, buildings, floorUnits, layouts } from './housing.js';
 import { setupAR } from './apartment-ar.js?v=2';
 
 const modal = document.getElementById('apartments');
-const mainLink = document.querySelector('[data-open-apartments]');
-const mapLink = document.querySelector('[data-open-buildings]');
 const find = selector => modal.querySelector(selector);
 const stage = find('.apt-stage');
 const detail = find('.apt-detail');
@@ -49,7 +47,7 @@ const hash = path => '#apartments'+(path?'/'+path:'');
 const unitRoute=(unit,byLayout)=> (byLayout?'layout/':'unit/')+unit.number;
 const floorRoute=unit=>'floor/'+unit.building+'/'+unit.level;
 
-let world, pending, route, sequence=0, lastUnit=numbered(111), opener;
+let world, interior, route, sequence=0, lastUnit=numbered(111), opener;
 let restoreHash='', failed=false;
 const locator=document.createElement('div');
 locator.className='apt-locator';
@@ -215,7 +213,7 @@ function showTools() {
   stage.classList.remove('is-panning');
 }
 stage.addEventListener('pointerdown',e=>{
-  if(route.mode==='walk' && !e.target.closest('.apt-locator')) tools.querySelector('span').hidden=true;
+  if(loading.hidden && route.mode==='walk' && !e.target.closest('.apt-locator')) tools.querySelector('span').hidden=true;
 });
 
 function selected(id) {
@@ -245,7 +243,7 @@ function unavailable() {
   showPanel([]);
   detail.insertAdjacentHTML('afterbegin','<p class="apt-caption">Showing furnished plans because 3D is unavailable on this device.</p>');
 }
-async function render() {
+export async function render() {
   const ticket=++sequence;
   if(arSheet.open) arSheet.close();
   if(!/^#apartments(?:\/|$)/.test(location.hash)) {
@@ -266,29 +264,43 @@ async function render() {
     showAR(route.unit,location.hash.endsWith('-unavailable'));
   }
   if(failed) return unavailable();
-  locator.hidden=route.mode!=='walk';
   if(route.mode==='walk') setMapImage(locator.querySelector('img'),route.unit);
   try {
-    if(!world) {
-      pending ||= import('./apartment-scene.js?v=11');
-      const mod=await pending;
-      if(ticket!==sequence || !modal.open) return;
-      world=mod.createWorld(stage,selected,unavailable);
+    // Use the actual viewer canvas for the support check. A browser that
+    // needs static plans can skip Three.js and every material download.
+    if (!world && !find('canvas').getContext('webgl2',{alpha:true,antialias:true})) return unavailable();
+    const indoors=route.mode!=='site' && route.mode!=='exterior';
+    if(!world || (indoors && !interior)) {
+      loading.hidden=false;
+      locator.hidden=true;
+      detail.replaceChildren();
+      tools.replaceChildren();
+      find('.apt-pins').hidden=true;
+      const [mod, finishes]=await Promise.all([
+        import('./apartment-scene.js?v=12'),
+        indoors && import('./furnished.js'),
+      ]);
+      if(ticket!==sequence || !modal.open || failed) return;
+      if(finishes) interior=finishes;
+      world ||= mod.createWorld(stage,selected,unavailable);
     }
     release();
-    const rooms=world.show(route);
+    find('.apt-pins').hidden=false;
+    const rooms=world.show(route,{interior});
     showPanel(rooms);
     showTools();
+    locator.hidden=route.mode!=='walk';
     loading.hidden=true;
     const same=[...detail.querySelectorAll('button')].find(el=>el.dataset.go===focus);
     if (same) same.focus({preventScroll:true});
     else if(focus!=null && !arSheet.open) find('canvas').focus({preventScroll:true});
   } catch(error) {
+    if(ticket!==sequence || !modal.open) return;
     console.warn('Showing furnished plans.',error);
     unavailable();
   }
 }
-function go(path) {
+export function go(path) {
   if(path==='notes') {
     release();
     world?.pause();
@@ -387,21 +399,3 @@ stick.addEventListener('pointerdown',e=>{
 stick.addEventListener('pointermove',steer);
 stick.addEventListener('lostpointercapture',e=>{if(e.pointerId===steering)release();});
 window.addEventListener('blur',release);
-
-mainLink.hidden=false;
-mapLink.hidden=false;
-mapLink.href='#apartments/site';
-const entry=document.getElementById('tour-tools').content.querySelector('.inside-link');
-entry.hidden=false;
-document.querySelectorAll('.inside-link').forEach(el=>el.hidden=false);
-document.addEventListener('click',e=>{
-  const anchor=e.target.closest('a[href^="#apartments"]');
-  if (!anchor || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault();
-  const path=anchor.hash.slice('#apartments/'.length);
-  if (document.fullscreenElement?.classList.contains('model-view')) {
-    document.exitFullscreen().then(()=>go(path),()=>go(path));
-  } else go(path);
-});
-window.addEventListener('hashchange',render);
-render();

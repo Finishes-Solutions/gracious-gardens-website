@@ -80,13 +80,13 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=7">
-<link rel="stylesheet" href="/project.css?v=9">
-<link rel="stylesheet" href="/assets/model.css?v=6">
-<link rel="stylesheet" href="/assets/explorer.css?v=9">
-<script src="/assets/explorer.js?v=15" type="module"></script>
-<script src="/assets/model.js?v=10" type="module"></script>
-<script src="/assets/site.js?v=6" defer></script>
-<script src="/assets/project.js?v=6" defer></script>
+<link rel="stylesheet" href="/project.css?v=10">
+<script src="/assets/site.js?v=7" defer fetchpriority="high"></script>
+<script src="/assets/project.js?v=7" defer fetchpriority="high"></script>
+<link rel="stylesheet" href="/assets/model.css?v=7">
+<link id="explorer-styles" rel="stylesheet" href="/assets/explorer.css?v=10" disabled>
+<script src="/assets/explorer-entry.js" type="module"></script>
+<script src="/assets/model.js?v=11" type="module"></script>
 <script src="/assets/analytics.js?v=2" defer></script>
 <script src="/assets/visits.js?v=2" defer></script>
 </head>
@@ -185,9 +185,9 @@
           </svg>
         </div>
       </div>
-      <div class="tour-frame" data-title="Exterior"><img src="/assets/photos/gg-exterior-1600.webp" srcset="/assets/photos/gg-exterior-800.webp 800w, /assets/photos/gg-exterior-1600.webp 1600w, /assets/photos/gg-exterior-2560.webp 2560w, /assets/photos/gg-exterior-3840.webp 3840w" sizes="(orientation: portrait) 85vh, 100vw" width="1600" height="1074" fetchpriority="low" decoding="async" alt=""></div>
-      <div class="tour-frame" data-title="Courtyard"><img src="/assets/photos/gg-courtyard-1600.webp" srcset="/assets/photos/gg-courtyard-800.webp 800w, /assets/photos/gg-courtyard-1600.webp 1600w, /assets/photos/gg-courtyard-2560.webp 2560w, /assets/photos/gg-courtyard-3840.webp 3840w" sizes="(orientation: portrait) 85vh, 100vw" width="1600" height="1074" fetchpriority="low" decoding="async" alt=""></div>
-      <div class="tour-frame" data-title="Main drive"><img src="/assets/photos/gg-drive-1600.webp" srcset="/assets/photos/gg-drive-800.webp 800w, /assets/photos/gg-drive-1600.webp 1600w, /assets/photos/gg-drive-2560.webp 2560w, /assets/photos/gg-drive-3840.webp 3840w" sizes="(orientation: portrait) 85vh, 100vw" width="1600" height="1074" fetchpriority="low" decoding="async" alt=""></div>
+      <div class="tour-frame" data-title="Exterior"></div>
+      <div class="tour-frame" data-title="Courtyard"></div>
+      <div class="tour-frame" data-title="Main drive"></div>
     </div>
     <div class="container tour-inner">
       <div class="tour-copy">

@@ -49,6 +49,10 @@ npm test --prefix tests
 
 Tests replay local pages with the configured headers and block third-party requests. They check the sitemap, canonical URLs, internal links, assets, JSON-LD, visible numbers, font loading, keyboard order, narrow layouts, disabled scripts, 404 behavior, contact events and automated axe rules. With WebGL 2 available, they also exercise the tour, floor reveal, full-screen and touch navigation, interrupted walks, rotation and fallback after context loss. Manually check photo contrast and keyboard focus as well.
 
+For a cold-load comparison, use the local preview in Chrome with the cache disabled, 4 Mbps download speed and 80 ms latency. Take the median of three runs at 390 × 844 (3×, touch) and 1440 × 900 (2×, desktop). Measure the homepage through the load event, the building map until its pins appear and an apartment until **Step inside** appears. The map continues loading outdoor textures after the pins appear.
+
+The homepage requests the aerial first. The slideshow uses the gallery images in order and prepares one slide ahead during playback. Keep the gallery and slide titles in the same order. The exterior renderer loads as the building approaches the viewport or someone targets the 3D link. The map and exterior can open without the furnished plans. The cutaway and apartment explorer share the geometry in `site/assets/furnished.js`.
+
 Run the following against the Azure preview URL before merging routing changes and again against production. The script makes read-only requests. It checks actual Azure responses, including redirect targets and the missing-page status.
 
 ```sh

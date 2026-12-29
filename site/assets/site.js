@@ -12,7 +12,7 @@
   }));
   let selected;
   // Use a reading line just below the sticky header, independent of screen height.
-  const trackTopic = () => {
+  const currentTopic = () => {
     if (!topics.length) return;
     const line = header.offsetHeight + 90;
     let current = topics[0];
@@ -20,29 +20,28 @@
       if (topic.answer.getBoundingClientRect().top > line) break;
       current = topic;
     }
-    if (selected === current) return;
-    selected?.link.removeAttribute('aria-current');
-    current.link.setAttribute('aria-current', 'location');
-    selected = current;
+    return current;
   };
 
   // Fill the investor steps as they pass the reading line. Without motion or
   // scripts, CSS shows the whole path complete.
   const journey = document.querySelector('.journey-steps');
   const steps = journey ? [...journey.children] : [];
-  const trackJourney = () => {
+  const trackJourney = (boxes, line) => {
     if (!journey) return;
-    journey.classList.toggle('is-tracking', !reduceMotion.matches);
     if (reduceMotion.matches) {
+      if (!journey.classList.contains('is-tracking')) return;
+      journey.classList.remove('is-tracking');
       for (const step of steps) step.style.removeProperty('--fill');
       return;
     }
-    const line = window.innerHeight * .62;
-    for (const step of steps) {
-      const { top, height } = step.getBoundingClientRect();
+    journey.classList.add('is-tracking');
+    steps.forEach((step, index) => {
+      const { top, height } = boxes[index];
+      const fill = Math.max(0, Math.min(1, (line - top) / height)).toFixed(3);
       step.classList.toggle('is-reached', top < line);
-      step.style.setProperty('--fill', Math.max(0, Math.min(1, (line - top) / height)).toFixed(3));
-    }
+      if (step.style.getPropertyValue('--fill') !== fill) step.style.setProperty('--fill', fill);
+    });
   };
 
   // Parallax: each [data-parallax] gets --p from -1 (below centre) to 1 (above),
@@ -52,21 +51,31 @@
 
   const update = () => {
     queued = false;
-    if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
-    trackTopic();
-    trackJourney();
+    // Read geometry together so changing one step or photo doesn't force
+    // another style and layout pass for every remaining element.
+    const y = window.scrollY, vh = window.innerHeight;
+    const current = currentTopic();
+    const height = tour?.offsetHeight;
+    const boxes = reduceMotion.matches ? [] : steps.map(step => step.getBoundingClientRect());
+    const photos = reduceMotion.matches ? [] : parallax.map(el => el.parentElement.getBoundingClientRect());
+
+    header?.classList.toggle('is-scrolled', y > 8);
+    if (current !== selected) {
+      selected?.link.removeAttribute('aria-current');
+      current.link.setAttribute('aria-current', 'location');
+      selected = current;
+    }
+    trackJourney(boxes, vh * .62);
     if (reduceMotion.matches) return;
-    const vh = window.innerHeight;
-    if (tour && window.scrollY <= tour.offsetHeight + vh) {
-      const travel = Math.min(1, Math.max(0, window.scrollY / tour.offsetHeight));
+    if (tour && y <= height + vh) {
+      const travel = Math.min(1, Math.max(0, y / height));
       tour.style.setProperty('--travel', travel.toFixed(4));
     }
-    for (const el of parallax) {
-      const box = el.parentElement.getBoundingClientRect();
-      if (box.bottom < -vh || box.top > vh * 2) continue;
+    photos.forEach((box, index) => {
+      if (box.bottom < -vh || box.top > vh * 2) return;
       const progress = (vh / 2 - (box.top + box.height / 2)) / vh;
-      el.style.setProperty('--p', Math.max(-1, Math.min(1, progress)).toFixed(3));
-    }
+      parallax[index].style.setProperty('--p', Math.max(-1, Math.min(1, progress)).toFixed(3));
+    });
   };
 
   const requestUpdate = () => {
@@ -79,9 +88,29 @@
   window.addEventListener('resize', requestUpdate);
   document.fonts.ready.then(requestUpdate);
   reduceMotion.addEventListener('change', requestUpdate);
-  update();
+  requestUpdate();
 
   if ('IntersectionObserver' in window) {
+    // Native lazy loading can start several screens ahead. Keep the poster
+    // and team portraits out of the first photo's way unless needed sooner.
+    const waiting = document.querySelectorAll('.model-view > img, .member-photo img');
+    if (waiting.length) {
+      const nearby = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.querySelector('img').hidden = false;
+          nearby.unobserve(target);
+        }
+      }, { rootMargin: tour ? '120px' : '600px' });
+      window.addEventListener('beforeprint', () => {
+        nearby.disconnect();
+        for (const image of waiting) image.hidden = false;
+      }, { once: true });
+      for (const image of waiting) {
+        image.hidden = true;
+        nearby.observe(image.parentElement);
+      }
+    }
     const reveal = new IntersectionObserver(entries => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue;

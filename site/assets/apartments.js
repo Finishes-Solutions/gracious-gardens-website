@@ -1,11 +1,11 @@
 import { filtering } from './quality.js';
-import { scan, relief } from './materials.js?v=2';
+import { scan, relief } from './materials.js?v=3';
 // Architectural study of the Gracious Gardens units. The 1/4" enlarged
 // plans use 18 drawing points per foot. Keep the original drawing coordinates
 // so that each opening and offset can be checked against the sheets.
 // December's permit plans govern where the January furniture study differs.
 import * as THREE from './three.js';
-import { furnish } from './furniture.js?v=2';
+import { furnish } from './furniture.js?v=3';
 
 const M = .3048 / 18;
 const CUT = 1.05, HEIGHT = 2.74;

@@ -23,6 +23,7 @@ try {
     const {createWorld}=await import('/assets/apartment-scene.js');
     const {loadMap}=await import('/assets/quality.js');
     await loadMap('woodland');
+    window.interior=await import('/assets/furnished.js');
     window.data=await import('/assets/housing.js');
     window.stage=document.querySelector('section');
     window.world=createWorld(stage,()=>{},()=>window.lost=true);
@@ -45,7 +46,7 @@ try {
         // All overhead maps are saved in the architect's original handedness.
         route.unit={...data.apartments.find(u=>u.code===route.code),row:-1,col:1};
       }
-      world.show(route,{still:true});
+      world.show(route,{still:true,interior});
       if(route.code) world.tool('top');
       const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
       await frame();

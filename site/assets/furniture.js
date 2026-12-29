@@ -1,5 +1,5 @@
 import { detailed, filtering } from './quality.js';
-import { relief, scan } from './materials.js?v=2';
+import { relief, scan } from './materials.js?v=3';
 // Original furnishings for sheets A-101A through A-106C. The apartment
 // layouts supply the footprints. Finishes, loose decor and fixture details
 // are design illustrations. Each piece faces +Z, with its rear edge toward

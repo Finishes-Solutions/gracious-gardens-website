@@ -255,6 +255,34 @@ test('rendering controls work in both directions with reduced motion', async t =
   }
 });
 
+test('the initial homepage loads only the aerial and leaves the 3D assets on demand', async t => {
+  const page=await visit(t,'/',390,'reduced',{isMobile:true,hasTouch:true,deviceScaleFactor:3});
+  await page.locator('.aerial-source img').evaluate(img=>img.decode());
+  const files=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname));
+  assert.deepEqual(files.filter(path=>path.includes('/photos/')),['/assets/photos/gg-aerial-2560.webp']);
+  assert.deepEqual(files.filter(path=>/\/(materials|ar)\/|\/(explorer\.css|(explorer|mesh|render|three)\.js)$/.test(path)),[]);
+  assert.equal(await page.locator('.tour-frame img').count(),1);
+});
+
+test('a slow slide never blanks the hero or replaces a newer selection',async t=>{
+  const page=await visit(t,'/',390,'reduced');
+  const gate=Promise.withResolvers();
+  await page.route('**/gg-exterior-*.webp',async route=>{
+    await gate.promise;
+    await route.fallback();
+  });
+  const title=page.locator('.view-label');
+  const next=page.getByRole('button',{name:'Next rendering'});
+  try {
+    await Promise.all([page.waitForRequest('**/gg-exterior-*.webp'),next.click()]);
+    assert.equal((await title.innerText()).trim(),'Aerial rendering');
+    await next.click();
+    await page.locator('.tour-frame[data-title=Courtyard].is-active').waitFor();
+  } finally { gate.resolve(); }
+  await page.locator('.tour-frame[data-title=Exterior] img').evaluate(img=>img.decode());
+  assert.equal((await title.innerText()).trim(),'Courtyard rendering');
+});
+
 test('the hero moves to the next rendering every five seconds until paused', async t => {
   const page = await visit(t, '/about.html', 390);
   await page.clock.install();
@@ -264,10 +292,15 @@ test('the hero moves to the next rendering every five seconds until paused', asy
     await page.clock.runFor(ms);
     assert.equal((await title.innerText()).trim(), name);
   };
-  await page.waitForFunction(() => [...document.querySelectorAll('.tour-frame img')].every(img => img.complete));
+  // The fake clock advances the slideshow but cannot accelerate the network.
+  const prepared = name => page.locator(`.tour-frame[data-title="${name}"] img`).evaluate(img => img.decode());
+  await prepared('Exterior');
+  assert.equal(await page.locator('.tour-frame img').count(),2);
   await page.getByRole('button', { name: 'Next rendering' }).click();
+  await prepared('Courtyard');
   await after(4900, 'Exterior rendering');
   await after(200, 'Courtyard rendering');
+  await prepared('Main drive');
   await after(5000, 'Main drive rendering');
   await after(5000, 'Aerial rendering');
   await page.getByRole('button', { name: 'Pause slideshow' }).click();
@@ -898,6 +931,21 @@ test('reselecting a layout keeps the apartment chosen on the building floor', as
   assert.equal(page.url(), origin+'/#apartments/floor/10/3');
 });
 
+test('the site map skips room finishes until a furnished building opens', async t => {
+  const page=await visit(t,'/#apartments/site',390,'reduced',{hasTouch:true});
+  if (!await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))) {
+    return t.skip('This browser does not support WebGL 2');
+  }
+  const building=page.locator('.apt-pin[aria-label="Building 4"]');
+  await building.waitFor();
+  const interiors=()=>page.evaluate(()=>performance.getEntriesByType('resource')
+    .map(r=>new URL(r.name).pathname).filter(path=>/\/(furnished\.js|furniture\.js|materials\.js|oak\.webp)$/.test(path)));
+  assert.deepEqual(await interiors(),[]);
+  await building.click();
+  await page.locator('.apt-pin[aria-label="Floor 1"]').waitFor();
+  assert.ok((await interiors()).includes('/assets/materials/oak.webp'));
+});
+
 test('explore a building, select a floor, enter a furnished unit and return', async t => {
   const page = await visit(t, '/', 390, 'reduced');
   if (!await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) {
@@ -952,6 +1000,8 @@ test('furnished apartment plans and floor navigation survive unavailable WebGL',
   const view = page.locator('#apartments');
   const image = view.locator('.apt-still');
   await image.waitFor();
+  assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource')
+    .some(r=>r.name.endsWith('/three.js') || r.name.includes('/materials/oak'))),false);
   assert.ok(await view.locator('.apt-primary').isHidden());
   for (const variant of ['Accessible','Standard']) {
     await view.getByRole('button', {name:variant,exact:true}).click();

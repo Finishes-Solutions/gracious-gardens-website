@@ -8,7 +8,7 @@ import { detailed, filtering, loadMap } from './quality.js';
 // https://polyhaven.com/a/qwantani_sunrise (landscape print)
 // https://polyhaven.com/a/brown_leather (saddle, diffuse and GL normal)
 // https://polyhaven.com/a/poly_wool_herringbone (herringbone, diffuse and GL normal)
-const images=new Map();
+const sources=new Map();
 const maps=['oak','oak-normal','oak-rough','timber','timber-normal','stone','stone-normal','linen-normal','plaster-normal','outlook'];
 if (typeof Image !== 'undefined') {
   const extras=detailed ? ['linen','veneer','marble','plaster','herringbone','herringbone-normal','saddle','saddle-normal','landscape'] : [];
@@ -16,16 +16,19 @@ if (typeof Image !== 'undefined') {
     let source;
     if (detailed && maps.includes(key)) source=await loadMap(key+'-hd');
     source ||= await loadMap(key);
-    if (source) images.set(key,source);
+    if (source) sources.set(key,new T.Source(source));
   }));
 }
 
 const textures=new Map();
 export function scan(key,repeat=1,vertical=false) {
-  if (!images.has(key)) return null;
+  if (!sources.has(key)) return null;
   const id=key+'/'+repeat+'/'+vertical;
   if(!textures.has(id)) {
-    const t=new T.Texture(images.get(key));
+    // Repeat and grain direction need independent UV transforms, but Three
+    // can reuse one GPU allocation for all variants of the same scan.
+    const t=new T.Texture();
+    t.source=sources.get(key);
     t.name=key;
     if(!key.includes('-')) t.colorSpace=T.SRGBColorSpace;
     t.wrapS=t.wrapT=T.RepeatWrapping;
@@ -41,14 +44,17 @@ export function scan(key,repeat=1,vertical=false) {
 // White Home Studio radiance, downsampled in linear light and packed with
 // a fifth-root curve. Restore HDR energy before filtering glossy reflections.
 export function environment() {
-  const image=images.get('daylight');
+  const image=sources.get('daylight')?.data;
   if(!image) return null;
   const canvas=document.createElement('canvas');
   canvas.width=image.width; canvas.height=image.height;
   const c=canvas.getContext('2d');
   c.drawImage(image,0,0);
   const pixels=c.getImageData(0,0,image.width,image.height).data;
-  const hdr=Uint16Array.from(pixels,(n,i)=>T.DataUtils.toHalfFloat(i%4===3?1:64*(n/255)**5));
+  const linear=Uint16Array.from({length:256},(_,n)=>T.DataUtils.toHalfFloat(64*(n/255)**5));
+  const hdr=new Uint16Array(pixels.length);
+  const opaque=T.DataUtils.toHalfFloat(1);
+  for(let i=0;i<pixels.length;i++) hdr[i]=i%4===3?opaque:linear[pixels[i]];
   const map=new T.DataTexture(hdr,image.width,image.height,T.RGBAFormat,T.HalfFloatType);
   map.mapping=T.EquirectangularReflectionMapping;
   map.flipY=true;
