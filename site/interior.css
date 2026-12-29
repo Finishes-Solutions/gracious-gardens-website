@@ -86,6 +86,7 @@
   }
 }
 .people .member-photo {
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: clamp(1rem, 1.65vw, 1.625rem);
 }

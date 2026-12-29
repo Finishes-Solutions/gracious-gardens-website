@@ -1,8 +1,3 @@
-import { makeMesh } from './mesh.js?v=4';
-import { buildApartments } from './building.js?v=4';
-import { buildLandscape } from './landscape.js?v=5';
-import { buildVehicles } from './vehicles.js?v=4';
-import { renderer } from './render.js?v=9';
 import { renderSize } from './quality.js';
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -13,8 +8,11 @@ function mount(root) {
   const canvas = document.createElement('canvas');
   // The intro links here before anyone scrolls to the model. Check support
   // now, but wait until it is in view to build geometry or allocate shadows.
-  if (!canvas.getContext('webgl2',{antialias:true,alpha:false})) return;
-  let render;
+  if (!canvas.getContext('webgl2',{antialias:true,alpha:false})) {
+    root.querySelector('img').hidden = false;
+    return;
+  }
+  let render, renderer, loading;
   const explorer = document.getElementById('apartments');
 
   canvas.setAttribute('role', 'img');
@@ -56,6 +54,22 @@ function mount(root) {
     if (!frame && !document.hidden && inView && !explorer.open) frame = requestAnimationFrame(draw);
   }
 
+  // Start the imports on approach or on intent, but build geometry and
+  // allocate shadow buffers only when the viewer is actually on screen.
+  function prepare() {
+    if (loading) return;
+    nearby.disconnect();
+    loading = import('./render.js?v=10').then(module => {
+      if (signal.aborted) return;
+      renderer = module.renderer;
+      redraw();
+    }).catch(error => {
+      if (signal.aborted) return;
+      console.warn('Using the architectural rendering instead of the 3D viewer.',error);
+      unmount();
+    });
+  }
+
   function updatePlayButton() {
     const playing = flight && !flight.paused;
     progress.hidden = !flight;
@@ -87,9 +101,10 @@ function mount(root) {
     const continuing = moved;
     moved = false;
     if (!inView || explorer.open) return;
+    if (!renderer) return prepare();
     if (!render) {
       try {
-        render = renderer(canvas,makeMesh(buildApartments,buildLandscape,buildVehicles),redraw);
+        render = renderer(canvas,redraw);
       } catch (error) {
         console.warn('Using the architectural rendering instead of the 3D viewer.',error);
       }
@@ -195,7 +210,7 @@ function mount(root) {
       explode.disabled = true;
       caption.textContent = 'Preparing floors…';
       try {
-        const { createCutaway } = await import('./cutaway.js?v=5');
+        const { createCutaway } = await import('./cutaway.js?v=6');
         if (signal.aborted) return;
         sections = createCutaway(floors);
         sections.canvas.addEventListener('webglcontextlost',fallback,{once:true,signal});
@@ -295,6 +310,13 @@ function mount(root) {
   }
 
   const size = new ResizeObserver(resize);
+  const nearby = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) prepare();
+  }, {rootMargin:'120px'});
+  const pin = document.querySelector('.model-pin');
+  for (const event of ['pointerenter','focus','click']) {
+    pin.addEventListener(event,prepare,{once:true,signal});
+  }
   const visibility = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
     if (inView) {
@@ -331,6 +353,7 @@ function mount(root) {
     if (document.fullscreenElement === root) document.exitFullscreen();
     events.abort();
     size.disconnect();
+    nearby.disconnect();
     visibility.disconnect();
     cancelAnimationFrame(frame);
     sections?.dispose();
@@ -349,7 +372,9 @@ function mount(root) {
   root.append(canvas, controls);
   root.classList.add('is-ready');
   size.observe(root);
+  nearby.observe(root);
   visibility.observe(root);
+  if (location.hash === '#building') prepare();
   window.addEventListener('scroll', scrollOrbit, { passive: true, signal });
 }
 

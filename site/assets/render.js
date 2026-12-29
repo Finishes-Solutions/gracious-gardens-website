@@ -1,5 +1,8 @@
 import { desktop, detailed, filtering, outdoorMaps, loadMap } from './quality.js';
-import { bindWoodland } from './landscape.js?v=5';
+import { makeMesh } from './mesh.js?v=5';
+import { buildApartments } from './building.js?v=4';
+import { bindWoodland, buildLandscape } from './landscape.js?v=5';
+import { buildVehicles } from './vehicles.js?v=4';
 
 // The sun stays fixed as we orbit. Bake one depth map for the assembled building.
 const sunSpace = `
@@ -331,7 +334,7 @@ const fragment = `#version 300 es
   }
 `;
 
-export function renderer(canvas, mesh, redraw) {
+export function renderer(canvas, redraw) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
   if (!gl) return null;
 
@@ -353,8 +356,11 @@ export function renderer(canvas, mesh, redraw) {
     return result;
   }
 
-  const count = mesh.vertices.length / 10;
+  const mesh = makeMesh(buildApartments,buildLandscape,buildVehicles);
+  const count = mesh.indices.length;
   const building = mesh.parts[0];
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
   for (let i = 0; i < 4; i++) {
@@ -377,7 +383,7 @@ export function renderer(canvas, mesh, redraw) {
   const shadowPass = program(shadowVertex, '#version 300 es\nvoid main() {}');
   gl.viewport(0, 0, size, size);
   gl.clear(gl.DEPTH_BUFFER_BIT);
-  gl.drawArrays(gl.TRIANGLES, 0, count);
+  gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(map);
   gl.deleteProgram(shadowPass);
@@ -463,13 +469,13 @@ export function renderer(canvas, mesh, redraw) {
       for (let floor=0;floor<=3;floor++) {
         gl.uniform1i(slice,floor);
         gl.uniform1f(lift,separation*(floor===3 ? 15 : floor*2.5));
-        gl.drawArrays(gl.TRIANGLES,building.start,building.count);
+        gl.drawElements(gl.TRIANGLES,building.count,gl.UNSIGNED_INT,0);
       }
       gl.uniform1f(lift,0);
     }
     gl.uniform1i(slice,-1);
     const start=separation>0 ? building.count : 0;
-    gl.drawArrays(gl.TRIANGLES,start,count-start);
+    gl.drawElements(gl.TRIANGLES,count-start,gl.UNSIGNED_INT,start*Uint32Array.BYTES_PER_ELEMENT);
     gl.uniform1i(sky, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

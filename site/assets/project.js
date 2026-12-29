@@ -7,11 +7,42 @@
   const gallery = [...document.querySelectorAll('.gallery-item')];
   const lightbox = document.querySelector('.lightbox');
 
-  function controls(region, render) {
+  // Reuse the gallery's responsive sources. Only the aerial belongs on the
+  // initial request path, even though all four frames overlap the viewport.
+  const aerial = frames[0].querySelector('img');
+  function sceneImage(index) {
+    const existing = frames[index].querySelector('img');
+    if (existing) return existing;
+    const source = gallery[index].querySelector('img');
+    const image = new Image();
+    image.alt = '';
+    image.decoding = 'async';
+    image.fetchPriority = 'low';
+    image.sizes = aerial.sizes;
+    image.srcset = source.srcset;
+    image.src = source.src;
+    frames[index].append(image);
+    return image;
+  }
+
+  function controls(region, render, prepare) {
     const bar = region.querySelector('.view-controls');
-    let current = 0;
-    function show(index) {
+    let current = 0, request = 0;
+    async function show(index) {
       current = (index + frames.length) % frames.length;
+      const ticket = ++request;
+      if (prepare) {
+        const image = prepare(current);
+        // Keep the previous frame visible during a slow download. A newer
+        // swipe always wins, regardless of which image finishes first.
+        if (!image.complete || !image.naturalWidth) {
+          try { await image.decode(); } catch {
+            if (ticket === request) schedule();
+            return;
+          }
+          if (ticket !== request) return;
+        }
+      }
       bar.querySelector('.view-number').textContent = String(current + 1).padStart(2, '0');
       bar.style.setProperty('--index', current);
       render(current, frames[current].dataset.title + ' rendering');
@@ -42,12 +73,17 @@
     return show;
   }
 
+  let active = 0;
   const setScene = controls(tour, (index, title) => {
+    active = index;
     frames.forEach((frame, i) => frame.classList.toggle('is-active', i === index));
     label.querySelector('span').textContent = title;
     if (index !== 0 && document.activeElement === pin) label.focus({ preventScroll: true });
     pin.hidden = index !== 0;
     schedule();
+  }, index => {
+    clearTimeout(timer);
+    return sceneImage(index);
   });
 
   // Move to the next rendering every five seconds. Wait while the tab is hidden, the
@@ -56,18 +92,24 @@
   const autoplay = tour.querySelector('.autoplay');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let playing, timer;
+  function nextImage() {
+    if (document.readyState !== 'complete' || document.hidden || window.scrollY > tour.offsetHeight / 2 ||
+        document.querySelector('dialog[open]')) return;
+    return sceneImage((active + 1) % frames.length);
+  }
   function schedule() {
     clearTimeout(timer);
-    if (playing) timer = setTimeout(advance, pace);
+    if (!playing) return;
+    nextImage();
+    timer = setTimeout(advance, pace);
   }
   function advance() {
-    const index = (frames.findIndex(frame => frame.classList.contains('is-active')) + 1) % frames.length;
-    if (document.hidden || window.scrollY > tour.offsetHeight / 2 || document.querySelector('dialog[open]')
-        || tour.querySelector('.model-pin:is(:hover, :focus-visible), .view-label:is(:hover, :focus-visible)')
-        || !frames[index].querySelector('img').complete) return schedule();
+    const image = nextImage();
+    if (!image?.complete || !image.naturalWidth ||
+        tour.querySelector('.model-pin:is(:hover, :focus-visible), .view-label:is(:hover, :focus-visible)')) return schedule();
     // Screen readers hear a new title only when someone changes the picture.
     label.setAttribute('aria-live', 'off');
-    setScene(index);
+    setScene(active + 1);
     setTimeout(() => label.setAttribute('aria-live', 'polite'), 100);
   }
   function play(on) {
@@ -78,8 +120,9 @@
   }
   autoplay.addEventListener('click', () => play(!playing));
   reduceMotion.addEventListener('change', () => play(!reduceMotion.matches));
+  window.addEventListener('load', () => { if (playing) nextImage(); }, { once: true });
   play(!reduceMotion.matches);
-  setScene(0);
+  pin.hidden = false;
 
   if (!lightbox.showModal) return;
   const note = lightbox.querySelector('.visual-note');
@@ -101,6 +144,6 @@
     lightbox.showModal();
   }
   gallery.forEach((link, index) => link.addEventListener('click', event => openPhoto(event, index)));
-  label.addEventListener('click', event => openPhoto(event, frames.indexOf(tour.querySelector('.is-active'))));
+  label.addEventListener('click', event => openPhoto(event, active));
   lightbox.querySelector('.close').addEventListener('click', () => lightbox.close());
 })();
